@@ -1,0 +1,17 @@
+# Terraform 작업 폴더·로컬 state — state 는 S3 버킷이 기준이고 Git 에 넣지 않는다
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfplan
+tfplan
+
+# 로컬 덮어쓰기용 파일 (커밋하는 값은 stacks/<stack>/env/<env>.tfvars)
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+*.auto.tfvars
+
+# .terraform.lock.hcl 은 커밋한다 (provider 버전 고정)

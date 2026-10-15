@@ -1,0 +1,123 @@
+# infra-aws CI — 플랜 3-3절 ③ · GitLab_컨벤션.md 9절
+#
+#   validate : 모든 스택 fmt · validate                       (일반 Runner, MR · main)
+#   plan     : 바뀐 스택만 plan, 결과를 아티팩트로             (일반 Runner — 읽기 권한 + 잠금 파일)
+#   apply    : main 에서만, 수동 버튼, plan 파일 그대로 적용    (보호 Runner — 관리자 권한)
+#
+# CI 대상이 아닌 스택:
+#   00-bootstrap — state 버킷, 다시 손대지 않는다
+#   15-gitlab    — CI 가 자기 GitLab·Runner 를 바꾸면 실행 중인 파이프라인이 끊긴다 → 작업 PC 에서만 (validate 만 함)
+#
+# AWS 인증은 Runner EC2 의 인스턴스 역할 (키 없음). 컨테이너에서도 쓰도록 IMDS hop limit 2 로 만들어 두었다.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS # MR 이 열린 브랜치는 MR 파이프라인만 (중복 방지)
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web" # 화면에서 수동 실행
+    - if: $CI_PIPELINE_SOURCE == "schedule" # 매일 드리프트 검사 (나중에 예약)
+
+stages: [validate, plan, apply]
+
+default:
+  image:
+    name: hashicorp/terraform:1.15.8
+    entrypoint: [""]
+  tags: [general]
+
+variables:
+  AWS_REGION: ap-northeast-2
+  AWS_DEFAULT_REGION: ap-northeast-2
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TF_PLUGIN_CACHE_DIR: $CI_PROJECT_DIR/.terraform-plugin-cache
+
+cache:
+  key: terraform-plugins
+  paths: [.terraform-plugin-cache/]
+
+# ---------- validate ----------
+validate:
+  stage: validate
+  script:
+    - mkdir -p "$TF_PLUGIN_CACHE_DIR"
+    - terraform fmt -check -recursive -diff
+    - |
+      for d in stacks/*/; do
+        echo "== $d"
+        terraform -chdir="$d" init -backend=false -input=false > /dev/null
+        terraform -chdir="$d" validate -no-color
+      done
+
+# ---------- 공통 틀 ----------
+.plan:
+  stage: plan
+  script:
+    - mkdir -p "$TF_PLUGIN_CACHE_DIR"
+    - cd "stacks/$STACK"
+    - terraform init -input=false -no-color
+    - |
+      set +e
+      terraform plan -input=false -no-color -lock-timeout=120s -detailed-exitcode -out=plan.tfplan
+      rc=$?
+      set -e
+      # 0 = 변경 없음, 1 = 오류, 2 = 변경 있음
+      if [ "$rc" = "1" ]; then exit 1; fi
+      terraform show -no-color plan.tfplan > plan.txt
+      if grep -qE "will be destroyed|must be replaced" plan.txt; then
+        echo "=================================================================="
+        echo " 경고: 삭제 또는 교체되는 리소스가 있습니다 — 2명 리뷰 후 apply (컨벤션 6절)"
+        echo "=================================================================="
+        grep -E "will be destroyed|must be replaced" plan.txt
+      fi
+      if [ "$rc" = "2" ] && [ "$CI_PIPELINE_SOURCE" = "schedule" ]; then
+        echo "드리프트 감지: 코드와 실제 인프라가 다릅니다"
+        exit 1
+      fi
+  artifacts:
+    name: plan-$STACK
+    paths: [stacks/$STACK/plan.tfplan, stacks/$STACK/plan.txt]
+    expire_in: 1 day
+    access: developer # plan 파일에 민감한 값이 들어갈 수 있어 저장소 멤버만
+
+.apply:
+  stage: apply
+  tags: [protected]
+  script:
+    - mkdir -p "$TF_PLUGIN_CACHE_DIR"
+    - cd "stacks/$STACK"
+    - terraform init -input=false -no-color
+    # plan 단계에서 리뷰한 plan 파일을 그대로 적용 (그사이 state 가 바뀌었으면 Terraform 이 거부한다 → 파이프라인 다시 실행)
+    - terraform apply -input=false -no-color -lock-timeout=120s plan.tfplan
+
+# ---------- 10-network ----------
+.network_changes: &network_changes
+  - stacks/10-network/**/*
+  - .gitlab-ci.yml
+
+plan:network:
+  extends: .plan
+  variables:
+    STACK: 10-network
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *network_changes
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *network_changes
+
+apply:network:
+  extends: .apply
+  variables:
+    STACK: 10-network
+  needs: [plan:network]
+  resource_group: tf-10-network # 같은 스택의 apply 가 동시에 돌지 않게
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *network_changes
+      when: manual
+
+# ---------- 20-platform (4단계에서 스택이 생기면 위 network 와 같은 모양으로 추가) ----------
