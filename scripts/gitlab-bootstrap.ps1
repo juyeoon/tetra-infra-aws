@@ -67,6 +67,7 @@ $projects = [ordered]@{
   "app/issuance-web"  = @{ tag = $true;  botPush = $false }
   "app/portal"        = @{ tag = $true;  botPush = $false }
   "app/console"       = @{ tag = $true;  botPush = $false }
+  "app/db-schema"     = @{ tag = $false; botPush = $false }  # Flyway 마이그레이션 (2026-10-16 추가)
   "infra/infra-aws"   = @{ tag = $false; botPush = $false }
   "infra/infra-k8s"   = @{ tag = $false; botPush = $false }
   "infra/infra-ci"    = @{ tag = $true;  botPush = $false }
