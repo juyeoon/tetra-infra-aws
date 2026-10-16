@@ -120,4 +120,33 @@ apply:network:
       changes: *network_changes
       when: manual
 
-# ---------- 20-platform (4단계에서 스택이 생기면 위 network 와 같은 모양으로 추가) ----------
+# ---------- 20-platform ----------
+.platform_changes: &platform_changes
+  - stacks/20-platform/**/*
+  - .gitlab-ci.yml
+
+plan:platform:
+  extends: .plan
+  variables:
+    STACK: 20-platform
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *platform_changes
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *platform_changes
+
+apply:platform:
+  extends: .apply
+  variables:
+    STACK: 20-platform
+  needs: [plan:platform]
+  resource_group: tf-20-platform
+  timeout: 90m # RDS Multi-AZ 생성이 오래 걸린다
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *platform_changes
+      when: manual
+
+# ---------- 30-eks · 35-web · 40-edge 도 스택이 생기면 같은 모양으로 추가 ----------
