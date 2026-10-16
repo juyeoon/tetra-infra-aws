@@ -29,4 +29,5 @@ locals {
 
   db_subnet_ids = local.net.subnet_ids_by_tier["db"]
   relay_sg_id   = data.terraform_remote_state.gitlab.outputs.security_group_ids["ssm-relay"]
+  runner_sg_id  = data.terraform_remote_state.gitlab.outputs.security_group_ids["runner"]
 }
