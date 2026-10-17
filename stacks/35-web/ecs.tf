@@ -1,0 +1,129 @@
+# ECS Fargate — Portal · Console (화면 + API 한 이미지, React 빌드를 Spring Boot 가 서빙 — 플랜 4-6절)
+# Terraform 은 클러스터 · 서비스 · "첫" 태스크 정의(임시 이미지)만 만든다.
+# 앱 배포는 11단계 CI 가 새 태스크 정의 리비전을 등록하고 서비스를 갱신 → 서비스의 task_definition 은 Terraform 이 되돌리지 않는다.
+# 그래서 아래 environment · secrets 를 바꾸면 CI 의 태스크 정의에도 같이 반영해야 한다 (백엔드 약속 문서).
+
+resource "aws_ecs_cluster" "this" {
+  name = local.name
+
+  setting {
+    name  = "containerInsights"
+    value = "enabled"
+  }
+}
+
+resource "aws_ecs_cluster_capacity_providers" "this" {
+  cluster_name       = aws_ecs_cluster.this.name
+  capacity_providers = ["FARGATE"]
+
+  default_capacity_provider_strategy {
+    capacity_provider = "FARGATE"
+    weight            = 1
+  }
+}
+
+resource "aws_cloudwatch_log_group" "app" {
+  for_each          = var.services
+  name              = "/ecs/${local.name}/${each.key}"
+  retention_in_days = var.log_retention_days
+}
+
+locals {
+  # 금고 JSON {"username","password","host","port","dbname"} 에서 두 키만 환경변수로 — 접두사_USERNAME / 접두사_PASSWORD
+  container_secrets = {
+    for k, s in var.services : k => flatten([
+      for prefix, secret in s.db_secrets : [
+        { name = "${prefix}_USERNAME", valueFrom = "${local.pf.db_secret_arns[secret]}:username::" },
+        { name = "${prefix}_PASSWORD", valueFrom = "${local.pf.db_secret_arns[secret]}:password::" },
+      ]
+    ])
+  }
+
+  # 공통 + 서비스별(tfvars environment). 이름은 앱 application.yml 의 ${…} 와 같아야 한다 — console 저장소 기준
+  # JVM 메모리(-XX:MaxRAMPercentage=75) · 시간대는 이미지 ENTRYPOINT 가 정한다
+  container_environment = {
+    for k, s in var.services : k => [
+      for name, value in merge({
+        TETRA_ENV      = var.env
+        DB_URL         = local.jdbc_url
+        SERVER_PORT    = tostring(var.container_port)
+        APP_PUBLIC_URL = "https://${s.domain}"
+        AWS_REGION     = var.region
+        TZ             = "Asia/Seoul"
+      }, s.environment) : { name = name, value = value }
+    ]
+  }
+}
+
+resource "aws_ecs_task_definition" "this" {
+  for_each                 = var.services
+  family                   = "${local.name}-${each.key}"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = each.value.cpu
+  memory                   = each.value.memory
+  execution_role_arn       = aws_iam_role.execution[each.key].arn
+  task_role_arn            = aws_iam_role.task[each.key].arn
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64" # 이미지는 linux/amd64 로 빌드 (플랜 5-2절)
+  }
+
+  container_definitions = jsonencode([{
+    name         = "app"
+    image        = var.bootstrap_image
+    essential    = true
+    portMappings = [{ containerPort = var.container_port, protocol = "tcp" }]
+    environment  = local.container_environment[each.key]
+    secrets      = local.container_secrets[each.key]
+    stopTimeout  = 30
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        awslogs-group         = aws_cloudwatch_log_group.app[each.key].name
+        awslogs-region        = var.region
+        awslogs-stream-prefix = "app"
+      }
+    }
+  }])
+}
+
+resource "aws_ecs_service" "this" {
+  for_each               = var.services
+  name                   = each.key
+  cluster                = aws_ecs_cluster.this.id
+  task_definition        = aws_ecs_task_definition.this[each.key].arn
+  desired_count          = each.value.desired_count
+  launch_type            = "FARGATE"
+  platform_version       = "LATEST"
+  enable_execute_command = true
+  propagate_tags         = "SERVICE"
+
+  health_check_grace_period_seconds  = var.health_check_grace_seconds
+  deployment_minimum_healthy_percent = 100
+  deployment_maximum_percent         = 200
+
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true # 새 리비전이 헬스체크에 실패하면 이전 리비전으로
+  }
+
+  network_configuration {
+    subnets          = local.net.subnet_ids_by_tier[each.key]
+    security_groups  = [aws_security_group.task[each.key].id]
+    assign_public_ip = false
+  }
+
+  load_balancer {
+    target_group_arn = aws_lb_target_group.this[each.key].arn
+    container_name   = "app"
+    container_port   = var.container_port
+  }
+
+  depends_on = [aws_lb_listener.https]
+
+  lifecycle {
+    ignore_changes = [task_definition, desired_count] # 이후 CI(배포) · 사람(태스크 수)이 바꾼다
+  }
+}

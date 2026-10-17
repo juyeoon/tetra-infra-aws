@@ -178,4 +178,33 @@ apply:eks:
       changes: *eks_changes
       when: manual
 
-# ---------- 35-web · 40-edge 도 스택이 생기면 같은 모양으로 추가 ----------
+# ---------- 35-web ----------
+.web_changes: &web_changes
+  - stacks/35-web/**/*
+  - .gitlab-ci.yml
+
+plan:web:
+  extends: .plan
+  variables:
+    STACK: 35-web
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *web_changes
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *web_changes
+
+apply:web:
+  extends: .apply
+  variables:
+    STACK: 35-web
+  needs: [plan:web]
+  resource_group: tf-35-web
+  timeout: 60m # ACM DNS 검증 · ECS 서비스 안정화
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *web_changes
+      when: manual
+
+# ---------- 40-edge 도 스택이 생기면 같은 모양으로 추가 ----------
