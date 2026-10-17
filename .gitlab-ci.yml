@@ -149,4 +149,33 @@ apply:platform:
       changes: *platform_changes
       when: manual
 
-# ---------- 30-eks · 35-web · 40-edge 도 스택이 생기면 같은 모양으로 추가 ----------
+# ---------- 30-eks ----------
+.eks_changes: &eks_changes
+  - stacks/30-eks/**/*
+  - .gitlab-ci.yml
+
+plan:eks:
+  extends: .plan
+  variables:
+    STACK: 30-eks
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *eks_changes
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *eks_changes
+
+apply:eks:
+  extends: .apply
+  variables:
+    STACK: 30-eks
+  needs: [plan:eks]
+  resource_group: tf-30-eks
+  timeout: 90m # 클러스터 약 10분 + 노드 그룹 · 애드온
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *eks_changes
+      when: manual
+
+# ---------- 35-web · 40-edge 도 스택이 생기면 같은 모양으로 추가 ----------
