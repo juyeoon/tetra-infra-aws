@@ -53,6 +53,26 @@ resource "aws_vpc_security_group_ingress_rule" "node_from_issuance_alb" {
   referenced_security_group_id = aws_security_group.issuance_alb.id
 }
 
+# 관리 포트 8081 — ALB 헬스체크가 요청 처리 포트(8080)와 다른 Tomcat 커넥터로 온다.
+# 트래픽이 몰려 8080 스레드가 꽉 차도 헬스체크가 막히지 않게 분리했다 (2026-10-17 B-2)
+resource "aws_vpc_security_group_egress_rule" "issuance_alb_to_pods_mgmt" {
+  security_group_id            = aws_security_group.issuance_alb.id
+  description                  = "Health check to issuance API management port"
+  ip_protocol                  = "tcp"
+  from_port                    = var.app_management_port
+  to_port                      = var.app_management_port
+  referenced_security_group_id = aws_security_group.node.id
+}
+
+resource "aws_vpc_security_group_ingress_rule" "node_from_issuance_alb_mgmt" {
+  security_group_id            = aws_security_group.node.id
+  description                  = "Issuance API health check from ALB (management port)"
+  ip_protocol                  = "tcp"
+  from_port                    = var.app_management_port
+  to_port                      = var.app_management_port
+  referenced_security_group_id = aws_security_group.issuance_alb.id
+}
+
 # EKS API(private 엔드포인트) 443 ← SSM 중계 — 사람의 kubectl 포트 포워딩 · 7단계 ArgoCD 첫 설치
 # (Lambda ← 는 ops-workflows 가 붙인다)
 resource "aws_vpc_security_group_ingress_rule" "cluster_from_relay" {
