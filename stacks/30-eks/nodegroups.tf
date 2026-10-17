@@ -1,8 +1,7 @@
-# 관리형 노드 그룹 2개 — system(운영 도구 · Karpenter · ArgoCD) · redis(이벤트마다 1대).
-# app 노드는 Karpenter NodePool(7단계). 플랜 4-1 · 4-2절, D6 · D15.
-#
-# redis 는 오토스케일러가 없다 — 워크플로우(JYP)가 desired 를 +1 하고, 끝나면 그 이벤트의 인스턴스만 지정해 종료한다.
-# 그래서 두 그룹 모두 desired_size 는 처음 값만 쓰고 이후 Terraform 이 되돌리지 않는다(ignore_changes).
+# 관리형 노드 그룹 — system(운영 도구 · Karpenter · ArgoCD). 플랜 4-1절, D15.
+# app · redis 노드는 Karpenter NodePool(infra-k8s) — redis 는 2026-10-17 관리형 노드 그룹에서 옮김
+# (워크플로우가 desired 를 조정하면 이벤트가 겹칠 때 충돌, 줄일 때 다른 이벤트 노드를 끌 위험).
+# desired_size 는 처음 값만 쓰고 이후 Terraform 이 되돌리지 않는다(ignore_changes).
 
 resource "aws_launch_template" "node" {
   for_each = var.node_groups
