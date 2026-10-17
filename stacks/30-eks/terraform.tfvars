@@ -47,7 +47,8 @@ addon_versions = {
   "metrics-server"         = "v0.9.0-eksbuild.13"
 }
 
-app_port = 8080 # 발급 API (플랜 7절 제안값)
+app_port            = 8080 # 발급 API (플랜 7절)
+app_management_port = 8081 # 발급 API 관리 포트 — 헬스체크 · 지표 (2026-10-17 B-2)
 
 eso_secret_prefixes = [
   "tetra/dev/db/app",  # 발급 API DB 계정

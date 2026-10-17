@@ -64,6 +64,11 @@ variable "app_port" {
   type        = number
 }
 
+variable "app_management_port" {
+  description = "발급 API 관리 포트(Actuator: 헬스체크 · 지표) — 요청 처리 스레드와 분리 (2026-10-17 B-2). ALB 헬스체크가 Pod 로 직접 온다"
+  type        = number
+}
+
 variable "eso_secret_prefixes" {
   description = "External Secrets 가 읽을 수 있는 Secrets Manager 이름 접두사"
   type        = list(string)
