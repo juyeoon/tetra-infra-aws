@@ -16,6 +16,7 @@ admin_principal_arns = [
 ]
 
 node_groups = {
+  # redis 노드는 관리형 노드 그룹이 아니라 Karpenter NodePool redis(infra-k8s) — 2026-10-17
   # 운영 도구 · Karpenter · KEDA · ArgoCD — AZ a · c 에 1대씩
   system = {
     instance_types = ["m7i.large"]
@@ -25,16 +26,6 @@ node_groups = {
     disk_gb        = 50
     labels         = { "tetra.io/pool" = "system" }
     taints         = []
-  }
-  # 이벤트마다 1대(podAntiAffinity) — 워크플로우가 desired 를 바꾼다. max 3 = 동시 이벤트 상한(2026-10-17, D6)
-  redis = {
-    instance_types = ["c7i.large", "c6i.large", "m7i.large"] # 재고 부족 대비 대체 2종
-    min_size       = 0
-    desired_size   = 0
-    max_size       = 3
-    disk_gb        = 30
-    labels         = { "tetra.io/pool" = "redis" }
-    taints         = [{ key = "dedicated", value = "redis", effect = "NO_SCHEDULE" }]
   }
 }
 
