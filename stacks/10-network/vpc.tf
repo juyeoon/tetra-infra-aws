@@ -4,10 +4,11 @@ locals {
   # 라우팅 기준: public → IGW, db → VPC 안만, 나머지(private) → 같은 AZ 의 NAT
   private_tiers = ["app", "portal", "console", "tools"]
 
-  # app 서브넷: LBC 가 발급용 internal ALB 를 만들 때 이 태그로 서브넷을 찾는다 (플랜 3-1절)
+  # app 서브넷: LBC 가 발급용 internal ALB 를 만들 때, Karpenter 가 app 노드를 띄울 때 이 태그로 서브넷을 찾는다 (플랜 3-1절 · D15)
   app_tags = {
     "kubernetes.io/role/internal-elb"           = "1"
     "kubernetes.io/cluster/${var.cluster_name}" = "shared"
+    "karpenter.sh/discovery"                    = var.cluster_name
   }
 }
 
