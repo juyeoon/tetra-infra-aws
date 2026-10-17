@@ -1,0 +1,114 @@
+# ECS 역할 — 서비스마다 2개
+#   실행 역할(execution): ECS 가 태스크를 띄울 때 — 이미지 pull · 로그 · 금고 값을 환경변수로 주입
+#   태스크 역할(task)   : 앱 코드가 AWS SDK 로 쓰는 권한 (키 없음 — SDK 기본 자격 증명 체인)
+# 권한 근거: 런북 8-1 '태스크 역할 권한' (운영 자동화 flow v1.2 · 물리 ERD 기준)
+
+data "aws_iam_policy_document" "ecs_assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["ecs-tasks.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [var.account_id]
+    }
+  }
+}
+
+# ---------- 실행 역할 ----------
+resource "aws_iam_role" "execution" {
+  for_each           = var.services
+  name               = "${local.name}-${each.key}-execution"
+  assume_role_policy = data.aws_iam_policy_document.ecs_assume.json
+}
+
+resource "aws_iam_role_policy_attachment" "execution" {
+  for_each   = var.services
+  role       = aws_iam_role.execution[each.key].name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+}
+
+resource "aws_iam_role_policy" "execution_secrets" {
+  for_each = var.services
+  name     = "db-secrets"
+  role     = aws_iam_role.execution[each.key].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["secretsmanager:GetSecretValue"]
+      Resource = [for k in values(each.value.db_secrets) : local.pf.db_secret_arns[k]]
+    }]
+  })
+}
+
+# ---------- 태스크 역할 ----------
+locals {
+  s3_storage = "arn:aws:s3:::${var.tenant_bucket_prefixes.storage}*"
+  s3_audit   = "arn:aws:s3:::${var.tenant_bucket_prefixes.audit}*"
+
+  # ECS Exec (aws ecs execute-command) — 태스크 안 셸로 디버깅
+  ecs_exec_statement = {
+    Effect   = "Allow"
+    Action   = ["ssmmessages:CreateControlChannel", "ssmmessages:CreateDataChannel", "ssmmessages:OpenControlChannel", "ssmmessages:OpenDataChannel"]
+    Resource = "*"
+  }
+
+  task_statements = {
+    portal = [
+      { # WF1-1 배너 업로드 — 테넌트 콘텐츠 버킷
+        Effect   = "Allow"
+        Action   = ["s3:PutObject"]
+        Resource = ["${local.s3_storage}/assets/banners/*"]
+      },
+      { # 발급 이력 CSV · 리포트 다운로드(presigned URL)
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = ["${local.s3_audit}/*"]
+      },
+    ]
+    console = [
+      { # 발급 이력 CSV · 리포트 쓰기 · 읽기 (D22)
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject"]
+        Resource = ["${local.s3_audit}/*"]
+      },
+      { # WF1-2 개인키 · WF5 비밀번호 설정 메일 — 발신은 tetraops.cloud 주소만 (SES 샌드박스: 받는 주소도 인증 필요)
+        Effect    = "Allow"
+        Action    = ["ses:SendEmail", "ses:SendRawEmail"]
+        Resource  = "arn:aws:ses:${var.region}:${var.account_id}:identity/*"
+        Condition = { StringLike = { "ses:FromAddress" = "*@${var.ses_from_domain}" } }
+      },
+      { # WF1-2 승인 · WF5 가입 → Step Functions (JYP ops-workflows)
+        Effect   = "Allow"
+        Action   = ["states:StartExecution"]
+        Resource = "arn:aws:states:${var.region}:${var.account_id}:stateMachine:${var.state_machine_prefix}*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["states:DescribeExecution"]
+        Resource = "arn:aws:states:${var.region}:${var.account_id}:execution:${var.state_machine_prefix}*:*"
+      },
+      # 결과 큐(SQS) 수신 · 삭제는 어느 API 가 폴링할지 정해지면 추가 (런북 8-1 확정 필요, JYP)
+    ]
+  }
+}
+
+resource "aws_iam_role" "task" {
+  for_each           = var.services
+  name               = "${local.name}-${each.key}-task"
+  assume_role_policy = data.aws_iam_policy_document.ecs_assume.json
+}
+
+resource "aws_iam_role_policy" "task" {
+  for_each = var.services
+  name     = "app"
+  role     = aws_iam_role.task[each.key].id
+  policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = concat(lookup(local.task_statements, each.key, []), [local.ecs_exec_statement])
+  })
+}
