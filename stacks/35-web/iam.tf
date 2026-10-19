@@ -92,7 +92,12 @@ locals {
         Action   = ["states:DescribeExecution"]
         Resource = "arn:aws:states:${var.region}:${var.account_id}:execution:${var.state_machine_prefix}*:*"
       },
-      # 결과 큐(SQS) 수신 · 삭제는 어느 API 가 폴링할지 정해지면 추가 (런북 8-1 확정 필요, JYP)
+      { # 결과 큐 수신 · 삭제 — 큐 · DLQ · 큐 정책은 JYP ops-workflows 가 만든다 (2026-10-19 큐 이름 확정)
+        # @SqsListener 는 큐 이름으로 받아 GetQueueUrl 로 주소를 찾는다
+        Effect   = "Allow"
+        Action   = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility", "sqs:GetQueueAttributes", "sqs:GetQueueUrl"]
+        Resource = "arn:aws:sqs:${var.region}:${var.account_id}:${var.sqs_queue_prefix}*"
+      },
     ]
   }
 }

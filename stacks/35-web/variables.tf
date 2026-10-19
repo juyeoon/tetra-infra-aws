@@ -90,3 +90,8 @@ variable "state_machine_prefix" {
   description = "Console 이 시작할 Step Functions 이름 접두사 (JYP ops-workflows)"
   type        = string
 }
+
+variable "sqs_queue_prefix" {
+  description = "Console 이 수신할 결과 큐 이름 접두사 (JYP ops-workflows)"
+  type        = string
+}
