@@ -23,7 +23,7 @@ services = {
     }
     environment = {
       MAIL_FROM       = "Tetra <no-reply@tetraops.cloud>"
-      MAIL_SUPPORT_TO = "tetraops@gmail.com" # 문의 메일 받는 주소 (2026-10-19 결정) — SES 샌드박스라 인증 필요(런북)
+      MAIL_SUPPORT_TO = "tetra.ops.1@gmail.com" # 문의 메일 받는 주소 (2026-10-19 결정 · 같은 날 주소 정정) — SES 샌드박스라 인증 필요(런북)
     }
   }
   console = {
