@@ -26,7 +26,7 @@ variable "services" {
     public           : true = 인터넷 ALB(public 서브넷) + 별칭 레코드 + WAF / false = internal ALB, 공개 레코드 없음
     db_secrets       : 태스크 정의 secrets 로 넣을 금고 (20-platform db_secret_arns 의 키) — <접두사>_USERNAME · _PASSWORD 로 들어간다
     app_secrets      : 앱 비밀값 — 환경변수 이름 → "<app_secrets 키>:<JSON 키>" (이 스택의 금고, 값은 사람이 넣는다)
-    health_check_path: 임시 이미지 동안 "/", 앱이 나오면 "/actuator/health" (런북 8-0)
+    health_check_path: 임시 이미지 동안 "/", 앱이 나오면 "/actuator/health/liveness" (DB 를 보지 않는 경로 — 런북 8-0 · 8-5-7)
   EOT
   type = map(object({
     domain            = string

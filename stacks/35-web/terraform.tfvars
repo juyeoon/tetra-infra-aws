@@ -14,8 +14,8 @@ services = {
     cpu               = 512
     memory            = 1024
     desired_count     = 1
-    health_check_path = "/"              # 첫 앱 배포가 끝난 뒤 "/actuator/health" (지금 nginx 는 그 경로가 404)
-    db_secrets        = { DB = "admin" } # → DB_USERNAME · DB_PASSWORD (+ 공통 DB_URL)
+    health_check_path = "/actuator/health/liveness" # 앱 프로세스만 본다 — /actuator/health 는 DB 를 포함해 RDS 를 끄면 503 → 태스크 교체 반복 (런북 8-5-7)
+    db_secrets        = { DB = "admin" }            # → DB_USERNAME · DB_PASSWORD (+ 공통 DB_URL)
     # portal 저장소 api/src/main/resources/application.yml 기준 (Portal 계획서 3절 · P5)
     app_secrets = {
       PORTAL_JWT_SECRET         = "portal:jwtSecret"
