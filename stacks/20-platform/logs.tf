@@ -1,4 +1,4 @@
-# 로그 버킷 — ALB 접근 로그 (35-web) · CloudFront 로그(40-edge 에서 방식 결정)
+# 로그 버킷 — ALB 접근 로그 (35-web · 발급 ALB) · CloudFront 접근 로그 cloudfront/ (40-edge, 2026-10-19)
 # ALB 접근 로그는 KMS 암호화 버킷에 못 쓰므로 SSE-S3(AES256)
 
 resource "aws_s3_bucket" "logs" {
@@ -43,6 +43,32 @@ data "aws_iam_policy_document" "logs" {
     principals {
       type        = "AWS"
       identifiers = ["arn:aws:iam::600734575887:root"]
+    }
+  }
+
+  # CloudFront 접근 로그 (40-edge, standard logging v2 = CloudWatch 로그 전송) — cloudfront/ 접두사만 (2026-10-19)
+  statement {
+    sid       = "CloudFrontLogDelivery"
+    actions   = ["s3:PutObject"]
+    resources = ["${aws_s3_bucket.logs.arn}/cloudfront/*"]
+    principals {
+      type        = "Service"
+      identifiers = ["delivery.logs.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [var.account_id]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "s3:x-amz-acl"
+      values   = ["bucket-owner-full-control"]
+    }
+    condition {
+      test     = "ArnLike"
+      variable = "aws:SourceArn"
+      values   = ["arn:aws:logs:us-east-1:${var.account_id}:delivery-source:*"]
     }
   }
 
