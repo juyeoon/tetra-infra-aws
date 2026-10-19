@@ -38,9 +38,12 @@ resource "aws_iam_role_policy" "execution_secrets" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect   = "Allow"
-      Action   = ["secretsmanager:GetSecretValue"]
-      Resource = [for k in values(each.value.db_secrets) : local.pf.db_secret_arns[k]]
+      Effect = "Allow"
+      Action = ["secretsmanager:GetSecretValue"]
+      Resource = concat(
+        [for k in values(each.value.db_secrets) : local.pf.db_secret_arns[k]],
+        distinct([for ref in values(each.value.app_secrets) : aws_secretsmanager_secret.app[split(":", ref)[0]].arn])
+      )
     }]
   })
 }
@@ -68,6 +71,12 @@ locals {
         Effect   = "Allow"
         Action   = ["s3:GetObject"]
         Resource = ["${local.s3_audit}/*"]
+      },
+      { # 문의 메일(받는 곳 MAIL_SUPPORT_TO 하나) · 리포트 안내 메일 — 발신은 tetraops.cloud 주소만 (Portal P5, 2026-10-19)
+        Effect    = "Allow"
+        Action    = ["ses:SendEmail"]
+        Resource  = "arn:aws:ses:${var.region}:${var.account_id}:identity/*"
+        Condition = { StringLike = { "ses:FromAddress" = "*@${var.ses_from_domain}" } }
       },
     ]
     console = [

@@ -14,9 +14,17 @@ services = {
     cpu               = 512
     memory            = 1024
     desired_count     = 1
-    health_check_path = "/"              # 앱 배포 후 "/actuator/health"
+    health_check_path = "/"              # 첫 앱 배포가 끝난 뒤 "/actuator/health" (지금 nginx 는 그 경로가 404)
     db_secrets        = { DB = "admin" } # → DB_USERNAME · DB_PASSWORD (+ 공통 DB_URL)
-    environment       = {}               # Portal API 는 아직 없음 — application.yml 이 생기면 맞춘다
+    # portal 저장소 api/src/main/resources/application.yml 기준 (Portal 계획서 3절 · P5)
+    app_secrets = {
+      PORTAL_JWT_SECRET         = "portal:jwtSecret"
+      PASSWORD_LINK_HMAC_SECRET = "password-link:hmacSecret" # Console 이 서명한 가입 메일 링크를 검증 — Console 과 같은 값
+    }
+    environment = {
+      MAIL_FROM       = "Tetra <no-reply@tetraops.cloud>"
+      MAIL_SUPPORT_TO = "tetraops@gmail.com" # 문의 메일 받는 주소 (2026-10-19 결정) — SES 샌드박스라 인증 필요(런북)
+    }
   }
   console = {
     domain            = "console.gamza-dev.shop" # JYP 도메인 (2026-10-17) — 공개 레코드 없음, 운영자는 hosts
@@ -28,7 +36,11 @@ services = {
     health_check_path = "/"
     db_secrets        = { DB = "admin", MIGRATOR = "migrator" } # MIGRATOR_* = WF5 테넌트 스키마 Flyway (앱 코드에는 아직 없음)
     # console 저장소 api/src/main/resources/application.yml (feat/console-api-mvp, 2026-10-16) 기준
-    # 아직 못 넣은 것: SFN_*_STATE_MACHINE_ARN (JYP ops-workflows 이후), OPS_JWT_SECRET · PASSWORD_LINK_HMAC_SECRET (비밀값 — 금고 방식 결정 후)
+    # 아직 못 넣은 것: SFN_*_STATE_MACHINE_ARN (JYP ops-workflows 이후)
+    app_secrets = {
+      OPS_JWT_SECRET            = "console:jwtSecret"
+      PASSWORD_LINK_HMAC_SECRET = "password-link:hmacSecret" # 가입 메일 링크 서명 — Portal 과 같은 값
+    }
     environment = {
       MAIL_FROM                = "Tetra Operation <no-reply@tetraops.cloud>"
       PORTAL_BASE_URL          = "https://portal.daran.cloud"
@@ -38,6 +50,13 @@ services = {
       SQS_EVENT_LIFECYCLE_RESULT_QUEUE = "tetra-dev-event-lifecycle-result"
     }
   }
+}
+
+# 앱 비밀값 금고 (2026-10-19) — 빈 금고만 Terraform, 값은 런북 8-5(get-random-password → put-secret-value)
+app_secrets = {
+  portal        = "tetra/dev/portal/app"           # {"jwtSecret": "…"} 32바이트 이상
+  console       = "tetra/dev/console/app"          # {"jwtSecret": "…"} 32바이트 이상, portal 과 다른 값
+  password-link = "tetra/dev/shared/password-link" # {"hmacSecret": "…"} Console 서명 · Portal 검증 공용
 }
 
 container_port             = 8080

@@ -25,6 +25,7 @@ variable "services" {
     domain/zone      : ACM 인증서 이름과 DNS 검증 레코드를 넣을 Route53 퍼블릭 영역
     public           : true = 인터넷 ALB(public 서브넷) + 별칭 레코드 + WAF / false = internal ALB, 공개 레코드 없음
     db_secrets       : 태스크 정의 secrets 로 넣을 금고 (20-platform db_secret_arns 의 키) — <접두사>_USERNAME · _PASSWORD 로 들어간다
+    app_secrets      : 앱 비밀값 — 환경변수 이름 → "<app_secrets 키>:<JSON 키>" (이 스택의 금고, 값은 사람이 넣는다)
     health_check_path: 임시 이미지 동안 "/", 앱이 나오면 "/actuator/health" (런북 8-0)
   EOT
   type = map(object({
@@ -36,6 +37,7 @@ variable "services" {
     desired_count     = number
     health_check_path = string
     db_secrets        = map(string) # 환경변수 접두사 → 금고 키
+    app_secrets       = map(string) # 환경변수 → "<금고 키>:<JSON 키>"
     environment       = map(string) # 서비스별 일반 환경변수 (비밀값 아님) — 앱의 application.yml 과 이름을 맞춘다
   }))
 }
@@ -94,4 +96,9 @@ variable "state_machine_prefix" {
 variable "sqs_queue_prefix" {
   description = "Console 이 수신할 결과 큐 이름 접두사 (JYP ops-workflows)"
   type        = string
+}
+
+variable "app_secrets" {
+  description = "앱 비밀값 금고 — 키 → Secrets Manager 이름. Terraform 은 빈 금고만 만들고 값은 런북 절차로 넣는다(state 에 비밀값을 남기지 않음)"
+  type        = map(string)
 }
