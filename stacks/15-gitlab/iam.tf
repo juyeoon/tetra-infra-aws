@@ -1,4 +1,4 @@
-# EC2 4대의 역할 — 역할은 EC2 단위라서 Runner 를 2대로 나눠 권한을 분리한다 (플랜 5-5절)
+# EC2 5대의 역할 — 역할은 EC2 단위라서 Runner 를 3대로 나눠 권한을 분리한다 (플랜 5-5절)
 
 data "aws_iam_policy_document" "ec2_assume" {
   statement {
@@ -11,7 +11,7 @@ data "aws_iam_policy_document" "ec2_assume" {
 }
 
 locals {
-  roles = toset(["gitlab", "runner-general", "runner-protected", "ssm-relay"])
+  roles = toset(["gitlab", "runner-general", "runner-protected", "runner-build", "ssm-relay"])
 }
 
 resource "aws_iam_role" "this" {
@@ -113,6 +113,31 @@ resource "aws_iam_role_policy" "runner_general" {
   name   = "plan-lock-and-ecr-push"
   role   = aws_iam_role.this["runner-general"].id
   policy = data.aws_iam_policy_document.runner_general.json
+}
+
+# ---------- 빌드 Runner: 앱 이미지 빌드 · Testcontainers (2026-10-19) ----------
+# Docker-in-Docker 를 위해 privileged 로 등록한다 → job 이 호스트를 장악할 수 있다고 보고 권한을 최소로:
+# ECR push(tetra/*)만. 일반 Runner 의 ReadOnlyAccess · state 잠금은 주지 않는다.
+# 앱 저장소(tetra/app 그룹)에만 등록해 infra 저장소의 job 과 호스트를 나눠 쓰지 않는다 (런북 3단계 추가분).
+data "aws_iam_policy_document" "runner_build" {
+  statement {
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+  statement {
+    actions = [
+      "ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart",
+      "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer",
+      "ecr:DescribeImages",
+    ]
+    resources = ["arn:aws:ecr:${var.region}:${var.account_id}:repository/tetra/*"]
+  }
+}
+
+resource "aws_iam_role_policy" "runner_build" {
+  name   = "ecr-push"
+  role   = aws_iam_role.this["runner-build"].id
+  policy = data.aws_iam_policy_document.runner_build.json
 }
 
 # ---------- 보호 Runner: apply · 배포 ----------

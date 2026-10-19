@@ -1,4 +1,4 @@
-# EC2 4대 — 모두 tools-a, 공인 IP 없음, SSH 없음(관리는 SSM), IMDSv2 강제
+# EC2 5대 — 모두 tools-a, 공인 IP 없음, SSH 없음(관리는 SSM), IMDSv2 강제
 # 소프트웨어 설치(gitlab-ee · gitlab-runner)는 3-B 단계에서 SSM 세션으로 한다
 
 locals {
@@ -6,6 +6,7 @@ locals {
     gitlab           = "gitlab-ec2"
     runner-general   = "runner"
     runner-protected = "runner"
+    runner-build     = "runner" # 인바운드 없음 — GitLab(80)·인터넷(NAT)으로 나가기만
     ssm-relay        = "ssm-relay"
   }
 }
