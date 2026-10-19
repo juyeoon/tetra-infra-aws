@@ -6,7 +6,7 @@ locals {
 }
 
 resource "aws_cloudfront_multitenant_distribution" "this" {
-  comment      = "${local.name}-mt — 발급 이벤트 {slug}.{tenant_id}.tetraops.cloud"
+  comment      = "${local.name}-mt - issuance events {slug}.{tenant_id}.tetraops.cloud" # API 값은 영문으로(WAF 처럼 거부될 수 있음)
   enabled      = true
   http_version = "http2and3"
   web_acl_id   = aws_wafv2_web_acl.edge.arn
@@ -17,7 +17,7 @@ resource "aws_cloudfront_multitenant_distribution" "this" {
       definition {
         string_schema {
           required = true
-          comment  = "테넌트 콘텐츠 버킷 tetra-storage-${var.env}-<tenant_id> (WF5 가 distribution tenant 를 만들 때 넣음)"
+          comment  = "Tenant content bucket tetra-storage-${var.env}-<tenant_id> (set by WF5 on the distribution tenant)"
         }
       }
     }

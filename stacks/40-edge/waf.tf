@@ -17,7 +17,7 @@ locals {
 resource "aws_wafv2_web_acl" "edge" {
   region      = "us-east-1"
   name        = "${local.name}-edge"
-  description = "발급 이벤트 CloudFront 멀티테넌트 배포 공통"
+  description = "Tetra issuance events - CloudFront multi-tenant distribution (shared)" # 영문만 허용(WAF 정규식)
   scope       = "CLOUDFRONT"
 
   default_action {
