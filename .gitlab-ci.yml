@@ -207,4 +207,31 @@ apply:web:
       changes: *web_changes
       when: manual
 
-# ---------- 40-edge 도 스택이 생기면 같은 모양으로 추가 ----------
+# ---------- 40-edge (2026-10-19) ----------
+.edge_changes: &edge_changes
+  - stacks/40-edge/**/*
+  - .gitlab-ci.yml
+
+plan:edge:
+  extends: .plan
+  variables:
+    STACK: 40-edge
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *edge_changes
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *edge_changes
+
+apply:edge:
+  extends: .apply
+  variables:
+    STACK: 40-edge
+  needs: [plan:edge]
+  resource_group: tf-40-edge
+  timeout: 90m # VPC Origin 생성 · CloudFront 배포 반영
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *edge_changes
+      when: manual
