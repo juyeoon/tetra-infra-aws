@@ -25,7 +25,7 @@ variable "state_bucket" {
 }
 
 variable "instances" {
-  description = "EC2 4대의 타입·디스크(GB)·아키텍처"
+  description = "EC2 5대의 타입·디스크(GB)·아키텍처"
   type = map(object({
     type    = string
     disk_gb = number
