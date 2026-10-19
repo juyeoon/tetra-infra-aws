@@ -5,7 +5,9 @@ resource "aws_security_group" "this" {
   for_each = {
     gitlab-ec2 = "GitLab server" # 설명을 바꾸면 SG 가 교체된다 — 그대로 둔다
     runner     = "GitLab runners - outbound only"
-    ssm-relay  = "SSM port-forwarding relay - outbound only"
+    # 빌드 Runner(privileged DinD)는 따로 — runner SG 에 붙는 규칙(RDS 3306 ← runner 등)이 이 호스트에는 닿지 않게 (2026-10-19)
+    runner-build = "GitLab build runner (privileged DinD) - outbound only"
+    ssm-relay    = "SSM port-forwarding relay - outbound only"
   }
 
   name        = "${local.name}-${each.key}"
@@ -23,11 +25,12 @@ resource "aws_vpc_security_group_egress_rule" "all" {
   cidr_ipv4         = "0.0.0.0/0"
 }
 
-# GitLab 80 ← SSM 중계(사람의 포트 포워딩) · Runner — SSH 없음, TLS 없음(C안)
+# GitLab 80 ← SSM 중계(사람의 포트 포워딩) · Runner · 빌드 Runner — SSH 없음, TLS 없음(C안)
 resource "aws_vpc_security_group_ingress_rule" "gitlab_from" {
   for_each = {
-    ssm-relay = aws_security_group.this["ssm-relay"].id
-    runner    = aws_security_group.this["runner"].id
+    ssm-relay    = aws_security_group.this["ssm-relay"].id
+    runner       = aws_security_group.this["runner"].id
+    runner-build = aws_security_group.this["runner-build"].id
   }
 
   security_group_id            = aws_security_group.this["gitlab-ec2"].id

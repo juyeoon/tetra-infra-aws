@@ -6,7 +6,7 @@ locals {
     gitlab           = "gitlab-ec2"
     runner-general   = "runner"
     runner-protected = "runner"
-    runner-build     = "runner" # 인바운드 없음 — GitLab(80)·인터넷(NAT)으로 나가기만
+    runner-build     = "runner-build" # 전용 SG, 인바운드 없음 — GitLab(80)·인터넷(NAT)으로 나가기만. RDS · EKS 규칙 없음
     ssm-relay        = "ssm-relay"
   }
 }

@@ -55,7 +55,7 @@ resource "aws_vpc_security_group_ingress_rule" "rds_from_relay" {
 }
 
 # 스키마 마이그레이션(db-schema 저장소의 Flyway CI 잡 — 런북 5-B-2).
-# Runner SG 는 일반 · 보호 Runner 가 함께 쓴다 → 일반 Runner 도 네트워크로는 닿지만,
+# Runner SG 는 일반 · 보호 Runner 가 함께 쓴다(빌드 Runner 는 별도 SG runner-build — 여기 없음) → 일반 Runner 도 네트워크로는 닿지만,
 # 접속 계정(금고 tetra/dev/db/migrator)은 보호 Runner 역할만 읽을 수 있다(일반 Runner 는 ReadOnly — GetSecretValue 없음)
 resource "aws_vpc_security_group_ingress_rule" "rds_from_runner" {
   security_group_id            = aws_security_group.rds.id
