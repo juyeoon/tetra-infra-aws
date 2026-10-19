@@ -31,12 +31,19 @@ resource "aws_cloudwatch_log_group" "app" {
 locals {
   # 금고 JSON {"username","password","host","port","dbname"} 에서 두 키만 환경변수로 — 접두사_USERNAME / 접두사_PASSWORD
   container_secrets = {
-    for k, s in var.services : k => flatten([
-      for prefix, secret in s.db_secrets : [
-        { name = "${prefix}_USERNAME", valueFrom = "${local.pf.db_secret_arns[secret]}:username::" },
-        { name = "${prefix}_PASSWORD", valueFrom = "${local.pf.db_secret_arns[secret]}:password::" },
-      ]
-    ])
+    for k, s in var.services : k => concat(
+      flatten([
+        for prefix, secret in s.db_secrets : [
+          { name = "${prefix}_USERNAME", valueFrom = "${local.pf.db_secret_arns[secret]}:username::" },
+          { name = "${prefix}_PASSWORD", valueFrom = "${local.pf.db_secret_arns[secret]}:password::" },
+        ]
+      ]),
+      # 앱 비밀값 — "<금고 키>:<JSON 키>" (secrets.tf)
+      [for env_name, ref in s.app_secrets : {
+        name      = env_name
+        valueFrom = "${aws_secretsmanager_secret.app[split(":", ref)[0]].arn}:${split(":", ref)[1]}::"
+      }]
+    )
   }
 
   # 공통 + 서비스별(tfvars environment). 이름은 앱 application.yml 의 ${…} 와 같아야 한다 — console 저장소 기준

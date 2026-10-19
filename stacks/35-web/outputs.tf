@@ -45,3 +45,8 @@ output "console_port_forward_command" {
     if !s.public
   }
 }
+
+output "app_secret_arns" {
+  description = "앱 비밀값 금고 — 값은 런북 8-5 절차로 넣는다"
+  value       = { for k, s in aws_secretsmanager_secret.app : k => s.arn }
+}
