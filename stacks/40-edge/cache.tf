@@ -40,3 +40,23 @@ resource "aws_cloudfront_cache_policy" "static" {
     }
   }
 }
+
+# 커서 behavior 의 오리진 요청 — api-gate 가 붙인 x-tetra-event-id 만 ALB 로 넘긴다 (2026-10-20 E2E 에서 발견)
+# 오리진 요청 정책이 없으면 viewer-request Function 이 추가한 헤더가 오리진에 가지 않아 ALB 가 이벤트 규칙을 못 찾는다(기본 404).
+# 캐시 키에는 넣지 않는다 — 커서 경로에 eventId 가 있어 이미 이벤트별로 나뉜다. 쿠키 · 쿼리는 넘기지 않는다.
+resource "aws_cloudfront_origin_request_policy" "cursor" {
+  name    = "${local.name}-cursor-route"
+  comment = "Forward only x-tetra-event-id (set by api-gate) to the issuance ALB"
+  cookies_config {
+    cookie_behavior = "none"
+  }
+  headers_config {
+    header_behavior = "whitelist"
+    headers {
+      items = ["x-tetra-event-id"]
+    }
+  }
+  query_strings_config {
+    query_string_behavior = "none"
+  }
+}
