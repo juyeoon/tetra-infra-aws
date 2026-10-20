@@ -44,11 +44,12 @@ resource "aws_cloudfront_multitenant_distribution" "this" {
 
   # ① 서빙 커서 — 엣지 1초 캐시, 쿠키 · 쿼리 없음
   cache_behavior {
-    path_pattern           = "/api/issuance/events/*/queue/cursor"
-    target_origin_id       = local.origin_api
-    viewer_protocol_policy = "redirect-to-https"
-    compress               = true
-    cache_policy_id        = aws_cloudfront_cache_policy.cursor.id
+    path_pattern             = "/api/issuance/events/*/queue/cursor"
+    target_origin_id         = local.origin_api
+    viewer_protocol_policy   = "redirect-to-https"
+    compress                 = true
+    cache_policy_id          = aws_cloudfront_cache_policy.cursor.id
+    origin_request_policy_id = aws_cloudfront_origin_request_policy.cursor.id # api-gate 헤더를 ALB 로
     allowed_methods {
       items          = ["GET", "HEAD"]
       cached_methods = ["GET", "HEAD"]
