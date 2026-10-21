@@ -36,16 +36,18 @@ services = {
     health_check_path = "/"
     db_secrets        = { DB = "admin", MIGRATOR = "migrator" } # MIGRATOR_* = WF5 테넌트 스키마 Flyway (앱 코드에는 아직 없음)
     # console 저장소 api/src/main/resources/application.yml (feat/console-api-mvp, 2026-10-16) 기준
-    # 아직 못 넣은 것: SFN_*_STATE_MACHINE_ARN (JYP ops-workflows 이후)
+    # SFN_*_STATE_MACHINE_ARN: ops-workflows 상태 머신 (2026-10-21 추가)
     app_secrets = {
       OPS_JWT_SECRET            = "console:jwtSecret"
       PASSWORD_LINK_HMAC_SECRET = "password-link:hmacSecret" # 가입 메일 링크 서명 — Portal 과 같은 값
     }
     environment = {
-      MAIL_FROM                = "Tetra Operation <no-reply@tetraops.cloud>"
-      PORTAL_BASE_URL          = "https://portal.daran.cloud"
-      SQS_APPROVE_RESULT_QUEUE = "tetra-dev-approve-result" # WF1-2 승인 결과 — 큐 이름(URL 아님), JYP 확정 2026-10-19
-      SQS_TENANT_RESULT_QUEUE  = "tetra-dev-tenant-result"  # WF5 테넌트 등록 결과
+      MAIL_FROM                     = "Tetra Operation <no-reply@tetraops.cloud>"
+      PORTAL_BASE_URL               = "https://portal.daran.cloud"
+      SFN_APPROVE_STATE_MACHINE_ARN = "arn:aws:states:ap-northeast-2:261806339876:stateMachine:tetra-dev-event-register"
+      SFN_TENANT_STATE_MACHINE_ARN  = "arn:aws:states:ap-northeast-2:261806339876:stateMachine:tetra-dev-tenant-provision"
+      SQS_APPROVE_RESULT_QUEUE      = "tetra-dev-approve-result" # WF1-2 승인 결과 — 큐 이름(URL 아님), JYP 확정 2026-10-19
+      SQS_TENANT_RESULT_QUEUE       = "tetra-dev-tenant-result"  # WF5 테넌트 등록 결과
       # WF2-1 · WF2-2 · WF4 공용 — Console 리스너는 아직 없음(미리 넣음). 큐는 SSE-SQS 라 KMS 권한 불필요
       SQS_EVENT_LIFECYCLE_RESULT_QUEUE = "tetra-dev-event-lifecycle-result"
     }
