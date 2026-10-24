@@ -33,7 +33,7 @@ services = {
     cpu               = 512
     memory            = 1024
     desired_count     = 1
-    health_check_path = "/"
+    health_check_path = "/actuator/health/liveness"             # Portal 과 같은 이유 — readiness 는 db 를 포함해 RDS 를 끄면 503 → 태스크 교체 반복 (런북 8-5-7)
     db_secrets        = { DB = "admin", MIGRATOR = "migrator" } # MIGRATOR_* = WF5 테넌트 스키마 Flyway (앱 코드에는 아직 없음)
     # console 저장소 api/src/main/resources/application.yml (feat/console-api-mvp, 2026-10-16) 기준
     # SFN_*_STATE_MACHINE_ARN: ops-workflows 상태 머신 (2026-10-21 추가)
