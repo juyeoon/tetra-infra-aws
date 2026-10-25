@@ -78,3 +78,5 @@ tenant_bucket_prefixes = {
 ses_from_domain      = "tetraops.cloud"
 state_machine_prefix = "tetra-dev-"
 sqs_queue_prefix     = "tetra-dev-" # 결과 큐 3개 + DLQ — 수신 권한은 접두사로 (DLQ 도 포함됨)
+
+prometheus_url = "http://prometheus.tetra.internal:9090" # 36-monitoring 내부 NLB (2026-10-26)

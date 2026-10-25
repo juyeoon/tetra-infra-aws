@@ -207,6 +207,35 @@ apply:web:
       changes: *web_changes
       when: manual
 
+# ---------- 36-monitoring (2026-10-26) ----------
+.monitoring_changes: &monitoring_changes
+  - stacks/36-monitoring/**/*
+  - .gitlab-ci.yml
+
+plan:monitoring:
+  extends: .plan
+  variables:
+    STACK: 36-monitoring
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *monitoring_changes
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *monitoring_changes
+
+apply:monitoring:
+  extends: .apply
+  variables:
+    STACK: 36-monitoring
+  needs: [plan:monitoring]
+  resource_group: tf-36-monitoring
+  timeout: 30m # NLB 생성 · 사설 존
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *monitoring_changes
+      when: manual
+
 # ---------- 40-edge (2026-10-19) ----------
 .edge_changes: &edge_changes
   - stacks/40-edge/**/*
