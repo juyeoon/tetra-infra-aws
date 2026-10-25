@@ -1,7 +1,7 @@
 # ECS Fargate — Portal · Console (화면 + API 한 이미지, React 빌드를 Spring Boot 가 서빙 — 플랜 4-6절)
-# Terraform 은 클러스터 · 서비스 · "첫" 태스크 정의(임시 이미지)만 만든다.
-# 앱 배포는 11단계 CI 가 새 태스크 정의 리비전을 등록하고 서비스를 갱신 → 서비스의 task_definition 은 Terraform 이 되돌리지 않는다.
-# 그래서 아래 environment · secrets 를 바꾸면 CI 의 태스크 정의에도 같이 반영해야 한다 (백엔드 약속 문서).
+# Terraform 은 클러스터 · 서비스 · "첫" 태스크 정의(임시 이미지)만 만든다. 서비스의 task_definition 은 Terraform 이 되돌리지 않는다.
+# 앱 배포는 CI 가 패밀리 최신 리비전을 복사해 이미지만 바꿔 등록한다(Console CI 확인 2026-10-26, Portal CI 는 확인 필요).
+# environment · secrets 를 바꾸면 apply:web 뒤 각 앱의 배포 job 을 한 번 다시 실행해야 실제 태스크에 반영된다 (백엔드 약속 문서).
 
 resource "aws_ecs_cluster" "this" {
   name = local.name
@@ -57,6 +57,7 @@ locals {
         APP_PUBLIC_URL = "https://${s.domain}"
         AWS_REGION     = var.region
         TZ             = "Asia/Seoul"
+        PROMETHEUS_URL = var.prometheus_url
       }, s.environment) : { name = name, value = value }
     ]
   }

@@ -102,3 +102,8 @@ variable "app_secrets" {
   description = "앱 비밀값 금고 — 키 → Secrets Manager 이름. Terraform 은 빈 금고만 만들고 값은 런북 절차로 넣는다(state 에 비밀값을 남기지 않음)"
   type        = map(string)
 }
+
+variable "prometheus_url" {
+  description = "36-monitoring 이 만드는 사설 이름 — 고정 이름이라 35-web 은 36 을 읽지 않는다 (2026-10-26)"
+  type        = string
+}
