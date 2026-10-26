@@ -10,6 +10,7 @@ ecr_repositories = [
   "issuance-api",
   "portal",
   "console",
+  "mirror/redis-exporter", # 이벤트 Redis 사이드카 — Docker Hub 이미지를 사람이 복사(pull/tag/push)
   "charts/tenant",
   "charts/event",
 ]

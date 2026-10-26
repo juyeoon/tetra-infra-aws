@@ -25,7 +25,7 @@ variable "issuance_domain" {
 }
 
 variable "ecr_repositories" {
-  description = "ECR 저장소 이름 (tetra/ 아래) — 이미지 3 · Helm 차트(OCI) 2"
+  description = "ECR 저장소 이름 (tetra/ 아래) — 이미지 3 · 외부 이미지 미러 1 · Helm 차트(OCI) 2"
   type        = list(string)
 }
 
