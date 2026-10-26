@@ -82,3 +82,12 @@ sqs_queue_prefix     = "tetra-dev-" # 결과 큐 3개 + DLQ — 수신 권한은
 prometheus_url = "http://prometheus.tetra.internal:9090" # 36-monitoring 내부 NLB (2026-10-26)
 
 issuance_alb_name = "tetra-dev-issuance-alb" # infra-k8s platform/ingress-keeper — 40-edge 와 같은 값
+
+# 자동화 DLQ (JYP ops-workflows) — 결과 큐 3개의 DLQ + 스케줄러 · 워크플로우 이벤트 DLQ
+monitoring_dlq_names = [
+  "tetra-dev-approve-result-dlq",
+  "tetra-dev-event-lifecycle-result-dlq",
+  "tetra-dev-tenant-result-dlq",
+  "tetra-dev-scheduler-dlq",
+  "tetra-dev-wf-events-dlq",
+]

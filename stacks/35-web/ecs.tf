@@ -77,6 +77,7 @@ locals {
       MONITORING_RDS_ID            = local.rds_identifier
       MONITORING_ECS_CLUSTER       = aws_ecs_cluster.this.name
       MONITORING_ECS_SERVICES      = join(",", keys(var.services))
+      MONITORING_DLQ_NAMES         = join(",", var.monitoring_dlq_names) # CloudWatch AWS/SQS QueueName 차원
     }
   }
 }
