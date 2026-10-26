@@ -58,8 +58,26 @@ locals {
         AWS_REGION     = var.region
         TZ             = "Asia/Seoul"
         PROMETHEUS_URL = var.prometheus_url
-      }, s.environment) : { name = name, value = value }
+      }, s.environment, lookup(local.monitoring_environment, k, {})) : { name = name, value = value }
     ]
+  }
+
+  # OPS-05 트래픽 모니터링 — Console 만. 리전은 공통 AWS_REGION
+  # 발급 ALB 는 35-web 이 만들지 않으므로 이름만 넘긴다 → API 가 실행 중에 DescribeLoadBalancers 로 ARN 을 찾는다
+  # (ALB 가 없어도 plan:web · 드리프트 검사가 실패하지 않고, ALB 가 다시 만들어져도 재배포 없이 따라간다)
+  monitoring_environment = {
+    console = {
+      MONITORING_ISSUANCE_ALB_NAME = var.issuance_alb_name
+      MONITORING_CONSOLE_ALB       = aws_lb.this["console"].arn_suffix # CloudWatch LoadBalancer 차원
+      MONITORING_PORTAL_ALB        = aws_lb.this["portal"].arn_suffix
+      MONITORING_CONSOLE_TG_ARN    = aws_lb_target_group.this["console"].arn # DescribeTargetHealth
+      MONITORING_PORTAL_TG_ARN     = aws_lb_target_group.this["portal"].arn
+      MONITORING_CONSOLE_TG        = aws_lb_target_group.this["console"].arn_suffix # CloudWatch TargetGroup 차원
+      MONITORING_PORTAL_TG         = aws_lb_target_group.this["portal"].arn_suffix
+      MONITORING_RDS_ID            = local.rds_identifier
+      MONITORING_ECS_CLUSTER       = aws_ecs_cluster.this.name
+      MONITORING_ECS_SERVICES      = join(",", keys(var.services))
+    }
   }
 }
 

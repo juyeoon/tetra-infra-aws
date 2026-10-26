@@ -107,3 +107,8 @@ variable "prometheus_url" {
   description = "36-monitoring 이 만드는 사설 이름 — 고정 이름이라 35-web 은 36 을 읽지 않는다 (2026-10-26)"
   type        = string
 }
+
+variable "issuance_alb_name" {
+  description = "발급 ALB 이름 — LBC(ingress-keeper)가 만든다. 조회하지 않고 이름만 Console(OPS-05)에 넘긴다"
+  type        = string
+}
