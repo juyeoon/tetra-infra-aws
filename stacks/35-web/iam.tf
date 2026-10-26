@@ -107,6 +107,28 @@ locals {
         Action   = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility", "sqs:GetQueueAttributes", "sqs:GetQueueUrl"]
         Resource = "arn:aws:sqs:${var.region}:${var.account_id}:${var.sqs_queue_prefix}*"
       },
+      { # OPS-05 트래픽 모니터링 — 지표 · 대상 그룹 조회는 리소스 수준 권한이 없어 "*"
+        # 이벤트별 대상 그룹은 LBC 가 만든다 → 태그(ingress.k8s.aws/resource)로 이벤트를 찾는다
+        Effect = "Allow"
+        Action = [
+          "cloudwatch:GetMetricData",
+          "elasticloadbalancing:DescribeLoadBalancers",
+          "elasticloadbalancing:DescribeTargetGroups",
+          "elasticloadbalancing:DescribeTargetHealth",
+          "elasticloadbalancing:DescribeTags",
+        ]
+        Resource = "*"
+      },
+      { # 식별자를 넘겨 호출해야 한다 (식별자 없이 전체 조회는 거부됨)
+        Effect   = "Allow"
+        Action   = ["rds:DescribeDBInstances"]
+        Resource = "arn:aws:rds:${var.region}:${var.account_id}:db:${local.rds_identifier}"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["ecs:DescribeServices"]
+        Resource = [for k in keys(var.services) : "arn:aws:ecs:${var.region}:${var.account_id}:service/${local.name}/${k}"]
+      },
     ]
   }
 }

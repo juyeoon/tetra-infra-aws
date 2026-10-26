@@ -47,4 +47,7 @@ locals {
   alb_subnet_ids = { for k, s in var.services : k => s.public ? local.public_subnet_ids : local.net.subnet_ids_by_tier[k] }
 
   jdbc_url = "jdbc:mysql://${local.pf.rds_address}:${local.pf.rds_port}/${var.db_name}"
+
+  # rds_address = <식별자>.<임의>.<리전>.rds.amazonaws.com — 20-platform 에 output 을 늘리지 않고 앞부분만 쓴다
+  rds_identifier = split(".", local.pf.rds_address)[0]
 }
