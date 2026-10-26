@@ -1,4 +1,4 @@
-# ECR — 이미지 3 · Helm 차트(OCI) 2. 계정에 한 벌, 같은 SHA 이미지를 그대로 승격한다 (컨벤션 8절)
+# ECR — 이미지 3 · 외부 이미지 미러 1 · Helm 차트(OCI) 2. 계정에 한 벌, 같은 SHA 이미지를 그대로 승격한다 (컨벤션 8절)
 resource "aws_ecr_repository" "this" {
   for_each = toset(var.ecr_repositories)
 
