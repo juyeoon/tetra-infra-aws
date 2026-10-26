@@ -112,3 +112,8 @@ variable "issuance_alb_name" {
   description = "발급 ALB 이름 — LBC(ingress-keeper)가 만든다. 조회하지 않고 이름만 Console(OPS-05)에 넘긴다"
   type        = string
 }
+
+variable "monitoring_dlq_names" {
+  description = "Console(OPS-05)이 메시지 수를 볼 자동화 DLQ 이름 — 큐는 JYP ops-workflows 가 만든다(이 저장소 밖이라 참조 대신 이름)"
+  type        = list(string)
+}
