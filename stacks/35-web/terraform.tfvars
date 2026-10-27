@@ -22,8 +22,9 @@ services = {
       PASSWORD_LINK_HMAC_SECRET = "password-link:hmacSecret" # Console 이 서명한 가입 메일 링크를 검증 — Console 과 같은 값
     }
     environment = {
-      MAIL_FROM       = "Tetra <no-reply@tetraops.cloud>"
-      MAIL_SUPPORT_TO = "tetra.ops.1@gmail.com" # 문의 메일 받는 주소 (2026-10-19 결정 · 같은 날 주소 정정) — SES 샌드박스라 인증 필요(런북)
+      MAIL_FROM         = "Tetra <no-reply@tetraops.cloud>"
+      MAIL_SUPPORT_TO   = "tetra.ops.1@gmail.com" # 문의 메일 받는 주소 (2026-10-19 결정 · 같은 날 주소 정정) — SES 샌드박스라 인증 필요(런북)
+      EVENT_ROOT_DOMAIN = "tetraops.cloud"        # 이벤트 주소 {slug}.{tenant_id}.<이 값> (상세 · 모니터링 도메인 · 사전 가이드 세션 주소). 테넌트 root_domain(고객사 도메인)은 쓰지 않음
     }
   }
   console = {
