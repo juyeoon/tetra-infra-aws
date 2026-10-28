@@ -78,7 +78,7 @@ resource "aws_cloudfront_multitenant_distribution" "this" {
     }
   }
 
-  # ③ 기본 — 이벤트 화면 (응답 헤더 정책 없음: 화면이 Date · Age 로 서버 시각 보정)
+  # ③ 기본 — 이벤트 화면 (응답 헤더 정책 없음: 화면은 /api/issuance/time(api-gate)으로 서버 시각을 보정하고, 실패하면 event.json 의 Date 만 쓴다)
   default_cache_behavior {
     target_origin_id       = local.origin_s3
     viewer_protocol_policy = "redirect-to-https"
