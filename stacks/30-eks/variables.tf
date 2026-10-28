@@ -73,3 +73,8 @@ variable "eso_secret_prefixes" {
   description = "External Secrets 가 읽을 수 있는 Secrets Manager 이름 접두사"
   type        = list(string)
 }
+
+variable "cluster_secrets" {
+  description = "클러스터 안 앱의 비밀값 금고 — 키 → Secrets Manager 이름. Terraform 은 빈 금고만 만들고 값은 사람이 넣는다(state 에 비밀값을 남기지 않음). External Secrets 가 읽으므로 eso_secret_prefixes 안의 이름이어야 한다"
+  type        = map(string)
+}
