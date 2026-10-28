@@ -95,6 +95,12 @@ resource "aws_cloudfront_multitenant_distribution" "this" {
   }
 
   # 에러는 캐시하지 않는다(최소 TTL 0만 — 페이지 · 코드 변환 없음, 403/404 → index.html 금지)
+  # aws provider 버그 #48288 (수정 PR #49251 미머지, 6.70.0 까지 같음 — 2026-10-28 확인): 배포 Update 요청에서 빈 response_code ·
+  #   response_page_path 를 빼고 보내 IllegalUpdate 가 난다(2026-10-20 CI apply 실패). 생성은 된다
+  #   → 이 리소스의 속성을 바꾸는 MR 은 README.md "배포 속성을 바꾸는 MR" 절차로 (CLI 먼저 → plan 에 배포 변경 없음 → apply)
+  # 우회하려고 블록을 지우거나 "" 를 넣지 않는다:
+  #   - 지우면 에러가 CloudFront 기본 10초 캐시된다(위 TTL 0 이 사라짐)
+  #   - "" 를 넣으면 요청은 통과하지만 읽을 때 null 로 돌아와 apply 뒤 inconsistent result 오류 · 매번 plan 변경
   dynamic "custom_error_response" {
     for_each = [403, 404, 500, 502, 503, 504]
     content {
