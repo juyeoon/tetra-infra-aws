@@ -96,10 +96,16 @@ locals {
         Action   = ["states:StartExecution"]
         Resource = "arn:aws:states:${var.region}:${var.account_id}:stateMachine:${var.state_machine_prefix}*"
       },
-      {
+      { # 실행 결과 · OPS-05 이벤트별 실행 상세(단계별 시간 · 실패 단계 — GetExecutionHistory, 2026-10-29)
+        # 접두사라 이벤트 4개 + tenant-provision(WF5) — 위 StartExecution 과 같은 범위
         Effect   = "Allow"
-        Action   = ["states:DescribeExecution"]
+        Action   = ["states:DescribeExecution", "states:GetExecutionHistory"]
         Resource = "arn:aws:states:${var.region}:${var.account_id}:execution:${var.state_machine_prefix}*:*"
+      },
+      { # OPS-05 — 상태 머신별 실행 목록에서 이벤트의 실행을 찾는다
+        Effect   = "Allow"
+        Action   = ["states:ListExecutions"]
+        Resource = "arn:aws:states:${var.region}:${var.account_id}:stateMachine:${var.state_machine_prefix}*"
       },
       { # 결과 큐 수신 · 삭제 — 큐 · DLQ · 큐 정책은 JYP ops-workflows 가 만든다 (2026-10-19 큐 이름 확정)
         # @SqsListener 는 큐 이름으로 받아 GetQueueUrl 로 주소를 찾는다
