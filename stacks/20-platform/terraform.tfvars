@@ -41,12 +41,12 @@ alarm_emails = [
   "18cwceark@gmail.com"
 ]
 
-# Slack 경보 (AWS Chatbot, 2026-11-02) — 채널은 Console 운영자 알림(35-web SLACK_CHANNEL_URGENT · _WARNING)과 같다 → 바꾸면 두 곳 같이
+# Slack 경보 (AWS Chatbot, 2026-11-02) — 인프라 전용 채널. 서비스 채널(35-web SLACK_CHANNEL_URGENT · _WARNING, Console 운영자 알림)과 보는 팀이 달라 따로 둔다
 chatbot_slack = {
   team_id = "T0C0BNASZEC" # sesac-inno-final — 콘솔에서 연결(사람)
   channels = {
-    critical = "C0CDXT01RDL" # urgent
-    warning  = "C0CE1P0459P" # warning
+    critical = "C0CDYFEJ3L5" # urgent
+    warning  = "C0CDXHE2MDZ" # warning
   }
 }
 
