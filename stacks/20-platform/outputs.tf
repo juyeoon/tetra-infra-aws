@@ -6,7 +6,22 @@ output "logs_bucket" {
 }
 
 output "alarms_topic_arn" {
-  value = aws_sns_topic.alarms.arn
+  description = "메일 전용 토픽 tetra-dev-alarms (2026-11-02 부터) — ops-workflows DLQ 경보가 아직 쓴다. 새 경보는 alarm_topic_arns"
+  value       = aws_sns_topic.alarms.arn
+}
+
+output "alarm_topic_arns" {
+  description = "경보 토픽(서울) — critical · warning = Slack, email = 메일. alarm_actions 는 심각도 하나(메일 대상이면 + email), ok_actions 는 Slack 만. 로그 세션 Firehose 실패 경보는 warning"
+  value = {
+    critical = aws_sns_topic.slack["critical"].arn
+    warning  = aws_sns_topic.slack["warning"].arn
+    email    = aws_sns_topic.alarms.arn
+  }
+}
+
+output "alarm_topic_arns_use1" {
+  description = "경보 토픽(us-east-1) — CloudFront 함수 경보(40-edge)용. Slack 만"
+  value       = { for k, t in aws_sns_topic.slack_use1 : k => t.arn }
 }
 
 output "ses_domain" {

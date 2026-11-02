@@ -55,6 +55,14 @@ variable "alarm_emails" {
   type        = list(string)
 }
 
+variable "chatbot_slack" {
+  description = "Slack 경보(chatbot.tf) — 워크스페이스 ID(T…, 콘솔에서 연결) · 심각도별 채널 ID(C…, 키 critical · warning). 비밀 아님"
+  type = object({
+    team_id  = string
+    channels = map(string)
+  })
+}
+
 variable "log_expire_days" {
   type = number
 }
