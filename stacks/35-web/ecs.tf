@@ -41,7 +41,7 @@ locals {
       # 앱 비밀값 — "<금고 키>:<JSON 키>" (secrets.tf)
       [for env_name, ref in s.app_secrets : {
         name      = env_name
-        valueFrom = "${aws_secretsmanager_secret.app[split(":", ref)[0]].arn}:${split(":", ref)[1]}::"
+        valueFrom = "${local.app_secret_arns[split(":", ref)[0]]}:${split(":", ref)[1]}::"
       }]
     )
   }

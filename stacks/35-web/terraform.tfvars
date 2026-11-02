@@ -38,9 +38,11 @@ services = {
     db_secrets        = { DB = "admin", MIGRATOR = "migrator" } # MIGRATOR_* = WF5 테넌트 스키마 Flyway (앱 코드에는 아직 없음)
     # console 저장소 api/src/main/resources/application.yml (feat/console-api-mvp, 2026-10-16) 기준
     # SFN_*_STATE_MACHINE_ARN: ops-workflows 상태 머신 (2026-10-21 추가)
+    # SLACK_*: 운영자 알림 Slack(chat.postMessage) — 앱 코드는 이 설정 뒤에 나온다 (2026-11-02)
     app_secrets = {
       OPS_JWT_SECRET            = "console:jwtSecret"
       PASSWORD_LINK_HMAC_SECRET = "password-link:hmacSecret" # 가입 메일 링크 서명 — Portal 과 같은 값
+      SLACK_BOT_TOKEN           = "slack-ops-bot:token"      # 봇 토큰 — 금고는 밖에서 만듦(external_app_secrets)
     }
     environment = {
       MAIL_FROM                     = "Tetra Operation <no-reply@tetraops.cloud>"
@@ -51,6 +53,12 @@ services = {
       SQS_TENANT_RESULT_QUEUE       = "tetra-dev-tenant-result"  # WF5 테넌트 등록 결과
       # WF2-1 · WF2-2 · WF4 공용 — Console 리스너는 아직 없음(미리 넣음). 큐는 SSE-SQS 라 KMS 권한 불필요
       SQS_EVENT_LIFECYCLE_RESULT_QUEUE = "tetra-dev-event-lifecycle-result"
+      # Slack 메시지 · 리포트 메일의 콘솔 링크 — 운영자가 SSM 포트 포워딩으로 여는 주소(outputs.tf urls). tetra.console.base-url
+      CONSOLE_BASE_URL      = "https://console.gamza-dev.shop:8444"
+      SLACK_NOTIFY_ENABLED  = "true"
+      SLACK_CHANNEL_URGENT  = "C0CDXT01RDL"
+      SLACK_CHANNEL_WARNING = "C0CE1P0459P"
+      SLACK_CHANNEL_INFO    = "C0CEU7NSHT2"
     }
   }
 }
@@ -60,6 +68,11 @@ app_secrets = {
   portal        = "tetra/dev/portal/app"           # {"jwtSecret": "…"} 32바이트 이상
   console       = "tetra/dev/console/app"          # {"jwtSecret": "…"} 32바이트 이상, portal 과 다른 값
   password-link = "tetra/dev/shared/password-link" # {"hmacSecret": "…"} Console 서명 · Portal 검증 공용
+}
+
+# Terraform 밖에서 사람이 만든 금고 (2026-11-02) — 이름으로 ARN 만 조회, 기본 키(aws/secretsmanager) 암호화
+external_app_secrets = {
+  slack-ops-bot = "tetra/dev/slack/ops-bot" # {"token": "xoxb-…"} Console 운영자 알림 봇
 }
 
 container_port             = 8080

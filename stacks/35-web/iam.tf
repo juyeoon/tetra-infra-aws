@@ -42,7 +42,7 @@ resource "aws_iam_role_policy" "execution_secrets" {
       Action = ["secretsmanager:GetSecretValue"]
       Resource = concat(
         [for k in values(each.value.db_secrets) : local.pf.db_secret_arns[k]],
-        distinct([for ref in values(each.value.app_secrets) : aws_secretsmanager_secret.app[split(":", ref)[0]].arn])
+        distinct([for ref in values(each.value.app_secrets) : local.app_secret_arns[split(":", ref)[0]]])
       )
     }]
   })
