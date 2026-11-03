@@ -42,13 +42,15 @@ app_port            = 8080 # 발급 API (플랜 7절)
 app_management_port = 8081 # 발급 API 관리 포트 — 헬스체크 · 지표 (2026-10-17 B-2)
 
 eso_secret_prefixes = [
-  "tetra/dev/db/app",   # 발급 API DB 계정
-  "tetra/dev/events/",  # 이벤트 비밀값 (워크플로우가 씀)
-  "tetra/dev/argocd/",  # ArgoCD 의 GitLab 읽기 토큰 (7단계)
-  "tetra/dev/grafana/", # Grafana 관리자 계정 (infra-k8s monitoring/grafana-admin)
+  "tetra/dev/db/app",        # 발급 API DB 계정
+  "tetra/dev/events/",       # 이벤트 비밀값 (워크플로우가 씀)
+  "tetra/dev/argocd/",       # ArgoCD 의 GitLab 읽기 토큰 (7단계)
+  "tetra/dev/grafana/",      # Grafana 관리자 계정 (infra-k8s monitoring/grafana-admin)
+  "tetra/dev/alertmanager/", # Alertmanager Slack 봇 토큰 (infra-k8s monitoring/alertmanager-slack)
 ]
 
 # 클러스터 안 앱의 비밀값 금고 (secrets.tf) — 빈 금고만, 값은 사람이 넣는다. 이름은 위 접두사 안이어야 ESO 가 읽는다
 cluster_secrets = {
-  grafana-admin = "tetra/dev/grafana/admin" # {"admin-user": "admin", "admin-password": "…"}
+  grafana-admin      = "tetra/dev/grafana/admin"      # {"admin-user": "admin", "admin-password": "…"}
+  alertmanager-slack = "tetra/dev/alertmanager/slack" # {"token": "xoxb-…"}
 }
