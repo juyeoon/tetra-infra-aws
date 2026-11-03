@@ -1,6 +1,6 @@
 # 감사 로그 경로 — Console · Portal stdout 의 JSON 한 줄("log_type":"AUDIT") → 구독 필터 → Firehose → 20-platform 감사 버킷 (2026-11-02 · 11-03 결정)
 # 버킷 · 보관(audit-logs/ · audit-errors/ 2년) · CloudTrail 데이터 이벤트는 20-platform(log_buckets.tf · cloudtrail.tf). 여기는 옮기는 길만
-# Firehose: 압축 해제(CloudWatch Logs 형식) → 메시지 추출 → JQ 로 tenant_id 파티션 → 줄 구분자 → GZIP. KMS 없음(SSE-S3 = 버킷 기본)
+# Firehose: 압축 해제(CloudWatch Logs 형식) → 메시지 추출 → 줄 나누기 → JQ 로 tenant_id 파티션 → 줄 구분자 → GZIP. KMS 없음(SSE-S3 = 버킷 기본)
 # 동적 파티셔닝은 만든 뒤 끌 수 없다 → 끄려면 스트림 교체
 # dt 는 배치 안 가장 오래된 레코드의 도착 시각(KST) 기준이라 자정 무렵 기록이 이웃 날짜에 들어갈 수 있다 → 리포트는 dt ±1일을 읽고 레코드 시각으로 거른다
 
@@ -143,6 +143,17 @@ resource "aws_kinesis_firehose_delivery_stream" "audit" {
         parameters {
           parameter_name  = "DataMessageExtraction"
           parameter_value = "true"
+        }
+      }
+
+      # 메시지 추출은 구독 필터 묶음 하나의 message 들을 \n 으로 이어 레코드 하나로 넘긴다(문서 · 11-03 경로 시험: 두 줄이 통째로 JQ 실패)
+      # → JSON 객체마다 레코드로 나눠야 줄마다 파티션이 정해진다. 레코드(묶음) 하나에서 500개까지
+      # 처리 순서는 블록 순서가 아니라 Firehose 가 정한다(문서: 나누기 → Lambda → 파티션 키). 압축 해제 · 메시지 추출과의 순서는 문서에 없다 → 경로 시험으로 확인
+      processors {
+        type = "RecordDeAggregation"
+        parameters {
+          parameter_name  = "SubRecordType"
+          parameter_value = "JSON"
         }
       }
 
