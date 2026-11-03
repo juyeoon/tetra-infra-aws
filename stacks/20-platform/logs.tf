@@ -29,7 +29,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "logs" {
     status = "Enabled"
     filter {}
     expiration {
-      days = var.log_expire_days
+      days = module.retention.days.access_logs # 92 — 통신비밀보호법 3개월 (modules/log-retention)
     }
   }
 }

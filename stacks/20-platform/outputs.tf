@@ -53,3 +53,28 @@ output "rds_master_secret_arn" {
 output "db_secret_arns" {
   value = { for k, s in aws_secretsmanager_secret.db : k => s.arn }
 }
+
+# 보관 로그 버킷 (log_buckets.tf)
+output "audit_bucket" {
+  description = "감사 로그 — audit-logs/ · audit-errors/ 2년. CloudTrail 이 객체 읽기 · 쓰기 · 삭제를 기록한다"
+  value       = { name = aws_s3_bucket.log_bucket["audit"].bucket, arn = aws_s3_bucket.log_bucket["audit"].arn }
+}
+
+output "operator_logs_bucket" {
+  description = "운영자 리포트 — reports/ 2년 (Console)"
+  value       = { name = aws_s3_bucket.log_bucket["operator_logs"].bucket, arn = aws_s3_bucket.log_bucket["operator_logs"].arn }
+}
+
+output "cloudtrail_bucket" {
+  value = { name = aws_s3_bucket.log_bucket["cloudtrail"].bucket, arn = aws_s3_bucket.log_bucket["cloudtrail"].arn }
+}
+
+output "loki_bucket" {
+  description = "Loki 청크 · 인덱스 — 30-eks Pod Identity 역할 권한 대상"
+  value       = { name = aws_s3_bucket.log_bucket["loki"].bucket, arn = aws_s3_bucket.log_bucket["loki"].arn }
+}
+
+output "log_retention_days" {
+  description = "로그 보관 기간 한 표(modules/log-retention) — ops-workflows(다른 저장소라 모듈 경로를 못 씀) · 35-web 이 읽는다"
+  value       = module.retention.days
+}
