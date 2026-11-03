@@ -62,7 +62,3 @@ variable "chatbot_slack" {
     channels = map(string)
   })
 }
-
-variable "log_expire_days" {
-  type = number
-}

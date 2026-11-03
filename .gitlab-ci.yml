@@ -95,6 +95,7 @@ validate:
 # ---------- 10-network ----------
 .network_changes: &network_changes
   - stacks/10-network/**/*
+  - modules/log-retention/**/* # 보관 기간 한 표 — 이 모듈을 쓰는 스택(10 · 20 · 30 · 35)은 모듈만 바뀌어도 plan
   - .gitlab-ci.yml
 
 plan:network:
@@ -123,6 +124,7 @@ apply:network:
 # ---------- 20-platform ----------
 .platform_changes: &platform_changes
   - stacks/20-platform/**/*
+  - modules/log-retention/**/*
   - .gitlab-ci.yml
 
 plan:platform:
@@ -152,6 +154,7 @@ apply:platform:
 # ---------- 30-eks ----------
 .eks_changes: &eks_changes
   - stacks/30-eks/**/*
+  - modules/log-retention/**/*
   - .gitlab-ci.yml
 
 plan:eks:
@@ -181,6 +184,7 @@ apply:eks:
 # ---------- 35-web ----------
 .web_changes: &web_changes
   - stacks/35-web/**/*
+  - modules/log-retention/**/*
   - .gitlab-ci.yml
 
 plan:web:

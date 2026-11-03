@@ -49,5 +49,3 @@ chatbot_slack = {
     warning  = "C0CDXHE2MDZ" # warning
   }
 }
-
-log_expire_days = 90

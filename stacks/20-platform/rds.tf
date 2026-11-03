@@ -106,3 +106,16 @@ resource "aws_db_instance" "this" {
     prevent_destroy = true
   }
 }
+
+# RDS 로그 그룹 (enabled_cloudwatch_logs_exports) — RDS 가 만들면 보관이 무기한이라 Terraform 이 보관을 정한다 (2026-11-03)
+# error 는 RDS 가 이미 만들어 가져오고(import), slowquery 는 아직 없어(1초 이상 쿼리 없음) 미리 만든다
+resource "aws_cloudwatch_log_group" "rds" {
+  for_each          = toset(["error", "slowquery"])
+  name              = "/aws/rds/instance/${aws_db_instance.this.identifier}/${each.key}"
+  retention_in_days = module.retention.days.rds_logs
+}
+
+import {
+  to = aws_cloudwatch_log_group.rds["error"]
+  id = "/aws/rds/instance/${aws_db_instance.this.identifier}/error"
+}

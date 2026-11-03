@@ -17,6 +17,11 @@ data "terraform_remote_state" "gitlab" {
   }
 }
 
+# 로그 보관 기간 한 표 (출력만 있는 로컬 모듈 — state 의존 없음)
+module "retention" {
+  source = "../../modules/log-retention"
+}
+
 # 발급 서비스 도메인의 퍼블릭 영역 — 수동으로 만든 것이라 조회만 (state 에 넣지 않음)
 data "aws_route53_zone" "issuance" {
   name         = var.issuance_domain
