@@ -26,6 +26,11 @@ data "terraform_remote_state" "platform" {
   }
 }
 
+# 로그 보관 기간 한 표 (출력만 있는 로컬 모듈 — state 의존 없음)
+module "retention" {
+  source = "../../modules/log-retention"
+}
+
 locals {
   name = "tetra-${var.env}"
   net  = data.terraform_remote_state.network.outputs
@@ -38,6 +43,8 @@ locals {
   relay_sg_id  = local.gl.security_group_ids["ssm-relay"]
   gitlab_sg_id = local.gl.security_group_ids["gitlab-ec2"]
   rds_sg_id    = data.terraform_remote_state.platform.outputs.rds_security_group_id
+
+  loki_bucket_arn = data.terraform_remote_state.platform.outputs.loki_bucket.arn # Pod Identity loki 권한 대상 (pod_identity.tf)
 
   cluster_sg_id = aws_eks_cluster.this.vpc_config[0].cluster_security_group_id
 }

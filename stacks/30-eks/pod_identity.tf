@@ -18,6 +18,7 @@ locals {
     karpenter = { namespace = "kube-system", service_account = "karpenter" }
     eso       = { namespace = "external-secrets", service_account = "external-secrets" }
     grafana   = { namespace = "monitoring", service_account = "grafana" }
+    loki      = { namespace = "monitoring", service_account = "loki" }
     ebs-csi   = { namespace = "kube-system", service_account = "ebs-csi-controller-sa" }
   }
 }
@@ -104,4 +105,23 @@ resource "aws_iam_role_policy_attachment" "ebs_csi" {
 resource "aws_iam_role_policy_attachment" "grafana" {
   role       = aws_iam_role.pod["grafana"].name
   policy_arn = "arn:aws:iam::aws:policy/CloudWatchReadOnlyAccess"
+}
+
+# Loki — 청크 · 인덱스 버킷(20-platform loki_bucket)만. 삭제는 compactor 가 보관 30일 지난 조각을 지울 때 (2026-11-03)
+# 버킷은 SSE-S3(AES256)라 KMS 권한은 없다
+data "aws_iam_policy_document" "loki" {
+  statement {
+    actions   = ["s3:ListBucket"]
+    resources = [local.loki_bucket_arn]
+  }
+  statement {
+    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    resources = ["${local.loki_bucket_arn}/*"]
+  }
+}
+
+resource "aws_iam_role_policy" "loki" {
+  name   = "loki-s3"
+  role   = aws_iam_role.pod["loki"].id
+  policy = data.aws_iam_policy_document.loki.json
 }
