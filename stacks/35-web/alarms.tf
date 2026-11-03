@@ -156,3 +156,22 @@ resource "aws_cloudwatch_metric_alarm" "console_automation_errors" {
   alarm_actions       = [local.alarm_topics.critical]
   ok_actions          = [local.alarm_topics.critical]
 }
+
+# 감사 로그 Firehose(audit_logs.tf) S3 전달 밀림 — 가장 오래된 레코드 나이가 버퍼(900초)의 2배를 넘으면 S3 에 못 쓰고 있는 것(권한 · 버킷)
+# S3 전달이 실패하면 Firehose 는 최대 24시간 재시도하며 쌓아 두므로(그 뒤엔 버린다) 나이가 계속 는다. 감사 줄이 없어 지표가 비면 정상(notBreaching)
+# 파티션 키 실패(audit-errors/ 로 간 레코드)는 전달 성공이라 이 경보에 안 잡힌다
+resource "aws_cloudwatch_metric_alarm" "audit_firehose_freshness" {
+  alarm_name          = "${local.name}-audit-firehose-freshness"
+  alarm_description   = "[주의] 감사 로그 Firehose(${aws_kinesis_firehose_delivery_stream.audit.name}) S3 전달이 30분 넘게 밀림 — 감사 기록이 감사 버킷에 안 쌓임. 오류 로그: ${aws_cloudwatch_log_group.firehose_audit.name}"
+  namespace           = "AWS/Firehose"
+  metric_name         = "DeliveryToS3.DataFreshness"
+  dimensions          = { DeliveryStreamName = aws_kinesis_firehose_delivery_stream.audit.name }
+  statistic           = "Maximum"
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 1800
+  period              = 300
+  evaluation_periods  = 2
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [local.alarm_topics.warning]
+  ok_actions          = [local.alarm_topics.warning]
+}

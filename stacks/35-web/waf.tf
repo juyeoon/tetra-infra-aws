@@ -116,7 +116,7 @@ resource "aws_wafv2_web_acl_association" "public" {
 # WAF 로그 — 로그 그룹 이름은 aws-waf-logs- 로 시작해야 한다
 resource "aws_cloudwatch_log_group" "waf" {
   name              = "aws-waf-logs-${local.name}-web"
-  retention_in_days = var.log_retention_days
+  retention_in_days = 30 # 2026-11-24 이후 module.retention.days.waf(365)로 — 지금 늘리면 이미 남은 비밀번호 설정 링크 2건(10-23 · 24)이 1년 남는다
 }
 
 resource "aws_wafv2_web_acl_logging_configuration" "public" {
@@ -133,5 +133,9 @@ resource "aws_wafv2_web_acl_logging_configuration" "public" {
     single_header {
       name = "cookie"
     }
+  }
+  # 비밀번호 설정 링크(?t=…&exp=…&sig=…)가 쿼리로 남는다 — 쿼리 전체를 가린다 (블록 하나에 한 종류)
+  redacted_fields {
+    query_string {}
   }
 }

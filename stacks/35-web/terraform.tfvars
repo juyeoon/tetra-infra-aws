@@ -78,7 +78,6 @@ external_app_secrets = {
 container_port             = 8080
 bootstrap_image            = "public.ecr.aws/nginx/nginx-unprivileged:1.31.7-alpine"
 db_name                    = "tetra_platform"
-log_retention_days         = 30
 health_check_grace_seconds = 120
 
 waf_rate_limit       = 2000
