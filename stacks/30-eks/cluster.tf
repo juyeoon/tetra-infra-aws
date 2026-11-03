@@ -2,7 +2,7 @@
 
 resource "aws_cloudwatch_log_group" "cluster" {
   name              = "/aws/eks/${local.cluster_name}/cluster" # EKS 가 쓰는 고정 이름
-  retention_in_days = var.cluster_log_retention_days
+  retention_in_days = module.retention.days.eks_control        # 365 — ISMS-P 2.9.4 (modules/log-retention)
 }
 
 resource "aws_eks_cluster" "this" {

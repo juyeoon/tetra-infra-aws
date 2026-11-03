@@ -5,9 +5,8 @@ env          = "dev"
 owner        = "drs"
 state_bucket = "tetra-tfstate-261806339876"
 
-cluster_version            = "1.36" # 2026-10-15 결정 — 표준 지원 2027-08-02
-cluster_log_types          = ["api", "audit", "authenticator"]
-cluster_log_retention_days = 30
+cluster_version   = "1.36" # 2026-10-15 결정 — 표준 지원 2027-08-02
+cluster_log_types = ["api", "audit", "authenticator"]
 
 # 클러스터 관리자 (2026-10-17 확정) — HJA 는 앱 · 부하 테스트 담당이라 지금은 넣지 않는다
 admin_principal_arns = [

@@ -28,10 +28,6 @@ variable "cluster_log_types" {
   type = list(string)
 }
 
-variable "cluster_log_retention_days" {
-  type = number
-}
-
 variable "admin_principal_arns" {
   description = "클러스터 관리자 Access entry — IAM 사용자 · 역할 ARN (그룹 불가). 런북 6-0 (2026-10-17 확정)"
   type        = list(string)
