@@ -57,10 +57,6 @@ variable "db_name" {
   type        = string
 }
 
-variable "log_retention_days" {
-  type = number
-}
-
 variable "health_check_grace_seconds" {
   description = "태스크 시작 뒤 ALB 헬스체크 실패를 무시하는 시간 — Spring Boot 기동 시간보다 길게"
   type        = number

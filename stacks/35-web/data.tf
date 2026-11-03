@@ -26,6 +26,11 @@ data "terraform_remote_state" "platform" {
   }
 }
 
+# 로그 보관 기간 한 표 (출력만 있는 로컬 모듈 — state 의존 없음)
+module "retention" {
+  source = "../../modules/log-retention"
+}
+
 # 도메인 영역은 수동으로 만든 것 — 조회만 (state 에 넣지 않는다)
 data "aws_route53_zone" "this" {
   for_each     = toset([for s in values(var.services) : s.zone])

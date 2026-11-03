@@ -85,6 +85,22 @@ locals {
         Action   = ["s3:GetObject", "s3:PutObject"]
         Resource = ["${local.s3_audit}/*"]
       },
+      { # 운영자 리포트(OPS-09) 저장 · 다운로드 presign — 20-platform 운영자 리포트 버킷 (환경변수 REPORT_OPERATOR_BUCKET, ecs.tf)
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject"]
+        Resource = ["${local.pf.operator_logs_bucket.arn}/reports/*"]
+      },
+      { # 월간 리포트가 감사 기록을 S3 에서 직접 읽는다(Athena 없음) — 목록은 audit-logs/ 아래만. audit-errors/ 는 못 본다
+        Effect    = "Allow"
+        Action    = ["s3:ListBucket"]
+        Resource  = [local.pf.audit_bucket.arn]
+        Condition = { StringLike = { "s3:prefix" = ["audit-logs/*"] } }
+      },
+      { # 감사 기록은 읽기만 — 쓰기는 Firehose 역할만 (audit_logs.tf)
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = ["${local.pf.audit_bucket.arn}/audit-logs/*"]
+      },
       { # WF1-2 개인키 · WF5 비밀번호 설정 메일 — 발신은 tetraops.cloud 주소만 (SES 샌드박스: 받는 주소도 인증 필요)
         Effect    = "Allow"
         Action    = ["ses:SendEmail", "ses:SendRawEmail"]

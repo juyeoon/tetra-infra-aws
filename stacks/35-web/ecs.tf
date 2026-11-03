@@ -1,7 +1,7 @@
 # ECS Fargate — Portal · Console (화면 + API 한 이미지, React 빌드를 Spring Boot 가 서빙 — 플랜 4-6절)
 # Terraform 은 클러스터 · 서비스 · "첫" 태스크 정의(임시 이미지)만 만든다. 서비스의 task_definition 은 Terraform 이 되돌리지 않는다.
 # 앱 배포는 CI 가 패밀리 최신 리비전을 복사해 이미지만 바꿔 등록한다(Console CI 확인 2026-10-26, Portal CI 는 확인 필요).
-# environment · secrets 를 바꾸면 apply:web 뒤 각 앱의 배포 job 을 한 번 다시 실행해야 실제 태스크에 반영된다 (백엔드 약속 문서).
+# environment · secrets · logConfiguration 을 바꾸면 apply:web 뒤 각 앱의 배포 job 을 한 번 다시 실행해야 실제 태스크에 반영된다 (백엔드 약속 문서).
 
 resource "aws_ecs_cluster" "this" {
   name = local.name
@@ -25,7 +25,7 @@ resource "aws_ecs_cluster_capacity_providers" "this" {
 resource "aws_cloudwatch_log_group" "app" {
   for_each          = var.services
   name              = "/ecs/${local.name}/${each.key}"
-  retention_in_days = var.log_retention_days
+  retention_in_days = module.retention.days.ecs_app # 30 — 운영 목적 (modules/log-retention). 감사 줄은 구독 필터로 감사 버킷에 2년 (audit_logs.tf)
 }
 
 locals {
@@ -58,8 +58,15 @@ locals {
         AWS_REGION     = var.region
         TZ             = "Asia/Seoul"
         PROMETHEUS_URL = var.prometheus_url
-      }, s.environment, lookup(local.monitoring_environment, k, {})) : { name = name, value = value }
+      }, s.environment, lookup(local.monitoring_environment, k, {}), lookup(local.report_environment, k, {})) : { name = name, value = value }
     ]
+  }
+
+  # 운영자 리포트(OPS-09) 버킷 — 20-platform 이 만든 이름(계정 ID 포함)이라 tfvars 가 아니라 remote state 에서. tetra.report.operator-bucket
+  report_environment = {
+    console = {
+      REPORT_OPERATOR_BUCKET = local.pf.operator_logs_bucket.name
+    }
   }
 
   # OPS-05 트래픽 모니터링 — Console 만. 리전은 공통 AWS_REGION
@@ -111,6 +118,10 @@ resource "aws_ecs_task_definition" "this" {
         awslogs-group         = aws_cloudwatch_log_group.app[each.key].name
         awslogs-region        = var.region
         awslogs-stream-prefix = "app"
+        # 계정 기본값(non-blocking)에 기대지 않고 명시 — blocking 은 CloudWatch Logs 가 막히면 stdout 쓰기가 멈춰 헬스체크 실패로 이어진다
+        # 버퍼(기본 10m)가 차면 그 로그는 버려진다 → 25m 로 여유. 감사 줄도 stdout 이라 같은 위험을 진다 (2026-11-03 결정)
+        mode            = "non-blocking"
+        max-buffer-size = "25m"
       }
     }
   }])
