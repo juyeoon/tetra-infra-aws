@@ -129,8 +129,9 @@ locals {
         Action   = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility", "sqs:GetQueueAttributes", "sqs:GetQueueUrl"]
         Resource = "arn:aws:sqs:${var.region}:${var.account_id}:${var.sqs_queue_prefix}*"
       },
-      { # OPS-05 트래픽 모니터링 — 지표 · 대상 그룹 조회는 리소스 수준 권한이 없어 "*"
+      { # OPS-05 트래픽 모니터링 — 지표 · 대상 그룹 · LCU 예약 조회는 리소스 수준 권한이 없어 "*"
         # 이벤트별 대상 그룹은 LBC 가 만든다 → 태그(ingress.k8s.aws/resource)로 이벤트를 찾는다
+        # 플랫폼 카드의 발급 ALB LCU 예약 = DescribeCapacityReservation (서비스 참조에 리소스 타입 없음, 2026-11-04 확인)
         Effect = "Allow"
         Action = [
           "cloudwatch:GetMetricData",
@@ -138,6 +139,7 @@ locals {
           "elasticloadbalancing:DescribeTargetGroups",
           "elasticloadbalancing:DescribeTargetHealth",
           "elasticloadbalancing:DescribeTags",
+          "elasticloadbalancing:DescribeCapacityReservation",
         ]
         Resource = "*"
       },
