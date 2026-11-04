@@ -9,7 +9,10 @@ resource "aws_cloudfront_multitenant_distribution" "this" {
   comment      = "${local.name}-mt - issuance events {slug}.{tenant_id}.tetraops.cloud" # API 값은 영문으로(WAF 처럼 거부될 수 있음)
   enabled      = true
   http_version = "http2and3"
-  web_acl_id   = var.waf_attach ? aws_wafv2_web_acl.edge.arn : null # 부하 테스트 동안 waf_attach = false
+  web_acl_id   = var.waf_attach ? aws_wafv2_web_acl.edge.arn : null
+  # ⚠ 이 배포의 수정(UpdateDistribution)은 provider aws 6.69.1 에서 실패한다 — custom_error_response 의 빈 response_code ·
+  #   response_page_path 를 요청에서 빼는데 멀티테넌트 배포는 그 칸이 있어야 받는다(IllegalUpdate, CloudTrail 11-04 확인).
+  #   만들기(10-19)는 됐고, 수정이 성공한 건 CLI 로 전체 설정을 보낸 10-28 뿐. 배포를 바꾸는 변경 전에 먼저 고칠 것
 
   tenant_config {
     parameter_definition {
