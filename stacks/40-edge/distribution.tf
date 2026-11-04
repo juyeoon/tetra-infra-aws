@@ -9,7 +9,7 @@ resource "aws_cloudfront_multitenant_distribution" "this" {
   comment      = "${local.name}-mt - issuance events {slug}.{tenant_id}.tetraops.cloud" # API 값은 영문으로(WAF 처럼 거부될 수 있음)
   enabled      = true
   http_version = "http2and3"
-  web_acl_id   = aws_wafv2_web_acl.edge.arn
+  web_acl_id   = var.waf_attach ? aws_wafv2_web_acl.edge.arn : null # 부하 테스트 동안 waf_attach = false
 
   tenant_config {
     parameter_definition {
