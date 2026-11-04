@@ -38,5 +38,3 @@ interface_endpoints = [
   "ec2messages",
   "eks-auth",
 ]
-
-flow_log_retention_days = 30

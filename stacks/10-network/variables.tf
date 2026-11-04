@@ -48,7 +48,3 @@ variable "interface_endpoints" {
   description = "Interface VPC 엔드포인트로 만들 서비스 이름 (com.amazonaws.<region>. 뒤 부분)"
   type        = list(string)
 }
-
-variable "flow_log_retention_days" {
-  type = number
-}

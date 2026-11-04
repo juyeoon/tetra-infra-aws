@@ -2,7 +2,7 @@
 
 resource "aws_cloudwatch_log_group" "flow" {
   name              = "/tetra/${var.env}/vpc-flow"
-  retention_in_days = var.flow_log_retention_days
+  retention_in_days = module.retention.days.vpc_flow
 }
 
 data "aws_iam_policy_document" "flow_assume" {

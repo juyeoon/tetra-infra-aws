@@ -15,6 +15,5 @@ instances = {
   ssm-relay        = { type = "t4g.nano", disk_gb = 8, arch = "arm64" }         # 2 vCPU / 0.5GB — 포트 포워딩 중계만
 }
 
-snapshot_retain_count          = 7
-backup_expire_days             = 14
-ssm_session_log_retention_days = 90
+snapshot_retain_count = 7
+backup_expire_days    = 14

@@ -42,7 +42,3 @@ variable "backup_expire_days" {
   description = "S3 의 gitlab-backup 파일 보관 일수"
   type        = number
 }
-
-variable "ssm_session_log_retention_days" {
-  type = number
-}

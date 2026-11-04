@@ -2,7 +2,7 @@
 
 resource "aws_cloudwatch_log_group" "ssm_sessions" {
   name              = "/tetra/${var.env}/ssm-sessions"
-  retention_in_days = var.ssm_session_log_retention_days
+  retention_in_days = module.retention.days.ssm_sessions
 }
 
 # 이 이름의 문서가 "세션 관리자 기본 설정"이다 — 이 리전의 모든 셸 세션에 적용된다
