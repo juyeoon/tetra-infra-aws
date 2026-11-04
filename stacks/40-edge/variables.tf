@@ -39,6 +39,12 @@ variable "waf_rate_limit" {
   type        = number
 }
 
+variable "waf_attach" {
+  description = "false = 웹 ACL 을 배포에서 뗀다(ACL 자체는 남김 — true 로 바꾸면 그대로 다시 붙는다). 부하 테스트 동안만 false"
+  type        = bool
+  default     = true
+}
+
 variable "waf_block" {
   description = "false = 모든 WAF 규칙 Count(기록만). 실제 트래픽을 본 뒤 true 로"
   type        = bool
