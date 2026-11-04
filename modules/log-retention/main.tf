@@ -10,7 +10,7 @@ output "days" {
     issuance_csv    = 1827 # 발급 이력 CSV 5년 — 전자상거래법 시행령 제6조 (WF5 테넌트 버킷, ops-workflows 참고용)
     reports         = 731  # 운영자 리포트 — 개인정보보호법 제21조 파기 원칙, 감사 로그보다 길지 않게
     ssm_sessions    = 731  # SSM 세션 로그 — 접속 로그 용도
-    waf             = 365  # ISMS-P 2.9.4, AWS Config 기본 365. 적용은 2026-11-24 이후(WAF 로그에 남은 링크 2건)
+    waf             = 365  # ISMS-P 2.9.4, AWS Config 기본 365. 11-04 적용(남은 링크 2건은 만료·무효 값)
     vpc_flow        = 365  # ISMS-P 2.9.4, AWS Config 기본 365
     eks_control     = 365  # ISMS-P 2.9.4, AWS Config 기본 365
     access_logs     = 92   # ALB · CloudFront 접근 로그(S3) — 통신비밀보호법 시행령 제41조 3개월(최대 92일)
