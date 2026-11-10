@@ -8,6 +8,7 @@ locals {
   retention = module.retention.days
 
   # expire: 수명 주기 규칙 — prefix = null 이면 버킷 전체
+  # glacier_ir: 그 버킷 expire 규칙마다 넣는 Glacier IR 전환 일수(같은 필터) — days = 지금 버전, noncurrent_days = 이전 버전, null 이면 전환 없음
   log_buckets = {
     audit = {
       name = "${local.name}-audit-${var.account_id}"
@@ -16,24 +17,28 @@ locals {
         audit-logs   = { prefix = "audit-logs/", days = local.retention.audit, noncurrent_days = local.retention.audit }
         audit-errors = { prefix = "audit-errors/", days = local.retention.audit, noncurrent_days = local.retention.audit }
       }
+      glacier_ir = { days = local.retention.glacier_ir_after, noncurrent_days = local.retention.glacier_ir_after } # 이전 버전도 731일 남기므로 함께 옮긴다
     }
     operator_logs = {
       name = "${local.name}-operator-logs-${var.account_id}"
       expire = {
         reports = { prefix = "reports/", days = local.retention.reports, noncurrent_days = local.retention.noncurrent }
       }
+      glacier_ir = { days = local.retention.glacier_ir_after, noncurrent_days = null } # 이전 버전은 30일에 지워져 옮기지 않는다
     }
     cloudtrail = {
       name = "${local.name}-cloudtrail-${var.account_id}"
       expire = {
         all = { prefix = null, days = local.retention.cloudtrail, noncurrent_days = local.retention.noncurrent } # 로그 + 다이제스트(검증에 같은 기간 필요)
       }
+      glacier_ir = { days = local.retention.glacier_ir_after, noncurrent_days = null } # 이전 버전은 30일에 지워져 옮기지 않는다
     }
     loki = {
       name = "${local.name}-loki-${var.account_id}"
       expire = {
         all = { prefix = null, days = local.retention.loki_bucket, noncurrent_days = local.retention.noncurrent }
       }
+      glacier_ir = { days = null, noncurrent_days = null } # 44일에 지워져 Glacier IR 최소 보관 90일보다 짧다
     }
   }
 
@@ -92,6 +97,21 @@ resource "aws_s3_bucket_lifecycle_configuration" "log_bucket" {
       }
       noncurrent_version_expiration {
         noncurrent_days = rule.value.noncurrent_days
+      }
+      # [*] — null 이면 블록 없음, 값이 있으면 블록 하나. transition_default_minimum_object_size 는 두지 않는다(기본 = 128KB 미만은 전환 안 함)
+      dynamic "transition" {
+        for_each = local.log_buckets[each.key].glacier_ir.days[*]
+        content {
+          days          = transition.value
+          storage_class = "GLACIER_IR"
+        }
+      }
+      dynamic "noncurrent_version_transition" {
+        for_each = local.log_buckets[each.key].glacier_ir.noncurrent_days[*]
+        content {
+          noncurrent_days = noncurrent_version_transition.value
+          storage_class   = "GLACIER_IR"
+        }
       }
     }
   }

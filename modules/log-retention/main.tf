@@ -22,5 +22,8 @@ output "days" {
     loki_bucket     = 44   # Loki S3 안전장치 = compactor 30 + 여유 14
     noncurrent      = 30   # 버전 관리 버킷의 이전 버전 (감사 버킷 제외 — 감사는 audit)
     abort_mpu       = 7    # 끝나지 않은 멀티파트 업로드 정리
+
+    # 아래는 삭제가 아니라 저장 등급 전환 시점 — 20-platform 감사 · CloudTrail · 운영자 리포트 버킷만 (2026-11-10). Loki 44 · 접근 로그 92 는 90일보다 먼저 지워져 대상 아님
+    glacier_ir_after = 90 # Console 월간 리포트가 지난달(최대 약 62일)을 읽은 뒤 + Glacier IR 최소 보관 90일 · IR은 복원 없이 바로 읽힘(리포트 · validate-logs)
   }
 }
